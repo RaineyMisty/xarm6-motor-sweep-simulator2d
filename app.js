@@ -11,25 +11,28 @@
   const ranges = Object.fromEntries([2, 3, 5].map(i => [i, jointNodes[`joint${i}`].joint.range]));
   const levelAngle = (joint, level) => {
     const [lo, hi] = ranges[joint];
-    return lo + (hi - lo) * level / (count - 1);
+    // J5 selector counts in the opposite direction to its physical joint angle.
+    const physicalLevel = joint === 5 ? count - 1 - level : level;
+    return lo + (hi - lo) * physicalLevel / (count - 1);
   };
   const deg = rad => rad * 180 / Math.PI;
   const nice = value => value.toFixed(1);
+  const shownLevel = level => count - 1 - level;
 
   const matrix = document.getElementById('matrix');
   const labels = document.getElementById('colLabels');
-  labels.innerHTML = '<span></span>' + Array.from({length:count}, (_, col) => `<span>${count - 1 - col}</span>`).join('');
+  labels.innerHTML = '<span></span>' + Array.from({length:count}, (_, col) => `<span>${col}</span>`).join('');
   const gridButtons = [];
   for (let row = 0; row < count; row++) {
     const line = document.createElement('div');
     line.className = 'matrix-row';
-    line.innerHTML = `<span class="row-label">${row}</span>`;
+    line.innerHTML = `<span class="row-label">${shownLevel(row)}</span>`;
     for (let col = 0; col < count; col++) {
       const j3 = count - 1 - col;
       const point = row * count + j3 + 1;
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'cell'; button.textContent = point;
-      button.title = `点 ${point} · J2 档 ${row} (${nice(deg(levelAngle(2,row)))}°) · J3 档 ${j3} (${nice(deg(levelAngle(3,j3)))}°)`;
+      button.title = `点 ${point} · J2 档 ${shownLevel(row)} (${nice(deg(levelAngle(2,row)))}°) · J3 档 ${shownLevel(j3)} (${nice(deg(levelAngle(3,j3)))}°)`;
       button.setAttribute('aria-label', button.title);
       button.addEventListener('click', () => { state.j2 = row; state.j3 = j3; update(); });
       line.append(button);
@@ -207,7 +210,7 @@
   document.getElementById('copy').addEventListener('click',async()=>{
     const joints={joint1:0,joint2:levelAngle(2,state.j2),joint3:levelAngle(3,state.j3),
       joint4:0,joint5:levelAngle(5,state.j5),joint6:0};
-    const text=JSON.stringify({point:state.j2*count+state.j3+1,levels:{J2:state.j2,J3:state.j3,J5:state.j5},radians:joints},null,2);
+    const text=JSON.stringify({point:state.j2*count+state.j3+1,levels:{J2:shownLevel(state.j2),J3:shownLevel(state.j3),J5:state.j5},radians:joints},null,2);
     try {await navigator.clipboard.writeText(text);document.getElementById('copy').textContent='已复制';}
     catch {window.prompt('复制关节角度：',text);}
     setTimeout(()=>document.getElementById('copy').textContent='复制关节角度',1600);
