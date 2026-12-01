@@ -3,21 +3,12 @@
   const model = window.MODEL_DATA;
   if (!model) throw new Error('model_data.js 未加载。请先运行 node build_model_data.js');
 
-  const count = model.levelCount;
+  const simulator = window.XArmSimulator.createSimulator(model);
+  const count = simulator.count;
   const state = {j2: 10, j3: 10, j5: 15};
-  const jointNodes = {};
-  function visit(nodes, fn) { for (const n of nodes) { fn(n); visit(n.children, fn); } }
-  visit(model.nodes, n => { if (n.joint) jointNodes[n.joint.name] = n; });
-  const ranges = Object.fromEntries([2, 3, 5].map(i => [i, jointNodes[`joint${i}`].joint.range]));
-  const levelAngle = (joint, level) => {
-    const [lo, hi] = ranges[joint];
-    // J5 selector counts in the opposite direction to its physical joint angle.
-    const physicalLevel = joint === 5 ? count - 1 - level : level;
-    return lo + (hi - lo) * physicalLevel / (count - 1);
-  };
+  const {levelAngle, shownLevel} = simulator;
   const deg = rad => rad * 180 / Math.PI;
   const nice = value => value.toFixed(1);
-  const shownLevel = level => count - 1 - level;
 
   const matrix = document.getElementById('matrix');
   const labels = document.getElementById('colLabels');
@@ -52,61 +43,6 @@
     button.addEventListener('click', () => { state.j5 = level; update(); });
     j5List.append(button);
     j5Buttons.push({level, button});
-  }
-
-  // MuJoCo body transform at each joint: parent * body(pos,quat) * joint(axis,q).
-  // All arm-joint origins in this model are at their body origins.
-  function qmul(a, b) {
-    return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
-      a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
-      a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],
-      a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
-  }
-  function qrot(q, v) {
-    const u = [q[1],q[2],q[3]], s = q[0];
-    const dot = u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
-    const cross = [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-    const uu = u[0]*u[0]+u[1]*u[1]+u[2]*u[2];
-    return [0,1,2].map(i => 2*dot*u[i]+(s*s-uu)*v[i]+2*s*cross[i]);
-  }
-  const add = (a,b) => [a[0]+b[0],a[1]+b[1],a[2]+b[2]];
-  function compose(parent, pos, quat) {
-    return {p:add(parent.p,qrot(parent.q,pos)), q:qmul(parent.q,quat)};
-  }
-  const pointAt = (pose,p) => add(pose.p,qrot(pose.q,p));
-  function axisQuat(axis, angle) {
-    const half = angle/2, sin = Math.sin(half);
-    return [Math.cos(half),axis[0]*sin,axis[1]*sin,axis[2]*sin];
-  }
-  function forward() {
-    const result = {parts:[], joints:{}, sites:{}, minMovingZ:Infinity};
-    function walk(node, parent) {
-      let pose = compose(parent,node.pos,node.quat);
-      if (node.joint) {
-        const name = node.joint.name;
-        const level = name === 'joint2' ? state.j2 : name === 'joint3' ? state.j3 : name === 'joint5' ? state.j5 : null;
-        const angle = level === null ? 0 : levelAngle(Number(name.slice(-1)),level);
-        const origin = pointAt(pose,node.joint.pos);
-        if (/^joint[1-6]$/.test(name)) result.joints[name] = origin;
-        if (angle !== 0) {
-          const r = axisQuat(node.joint.axis,angle);
-          const shift = qrot(pose.q,add(node.joint.pos,qrot(r,node.joint.pos.map(v => -v))));
-          pose = {p:add(pose.p,shift),q:qmul(pose.q,r)};
-        }
-      }
-      for (const site of node.sites || []) result.sites[site.name] = pointAt(pose,site.pos);
-      for (const geom of node.meshes) {
-        const geomPose = compose(pose,geom.pos,geom.quat);
-        const points = model.clouds[geom.name].map(p => pointAt(geomPose,p));
-        if (node.name !== 'link_base') {
-          for (const p of points) result.minMovingZ = Math.min(result.minMovingZ,p[2]);
-        }
-        result.parts.push({name:geom.name, points});
-      }
-      for (const child of node.children) walk(child,pose);
-    }
-    for (const node of model.nodes) walk(node,{p:[0,0,0],q:[1,0,0,0]});
-    return result;
   }
 
   const canvas = document.getElementById('view');
@@ -194,7 +130,7 @@
       button.classList.toggle('selected',selected);
       button.setAttribute('aria-pressed',String(selected));
     }
-    currentGeometry=forward();
+    currentGeometry=simulator.pose(state);
     const point=state.j2*count+state.j3+1;
     document.getElementById('pointValue').textContent=`${point} / ${state.j5}`;
     document.getElementById('angles').textContent=`J2 ${nice(deg(levelAngle(2,state.j2)))}°  ·  J3 ${nice(deg(levelAngle(3,state.j3)))}°  ·  J5 ${nice(deg(levelAngle(5,state.j5)))}°`;
@@ -208,9 +144,9 @@
   }
   document.getElementById('reset').addEventListener('click',()=>{state.j2=10;state.j3=10;state.j5=15;update();});
   document.getElementById('copy').addEventListener('click',async()=>{
-    const joints={joint1:0,joint2:levelAngle(2,state.j2),joint3:levelAngle(3,state.j3),
-      joint4:0,joint5:levelAngle(5,state.j5),joint6:0};
-    const text=JSON.stringify({point:state.j2*count+state.j3+1,levels:{J2:shownLevel(state.j2),J3:shownLevel(state.j3),J5:state.j5},radians:joints},null,2);
+    const result = simulator.pose(state, {includeParts:false});
+    const text = JSON.stringify({point:result.point, levels:result.displayedLevels,
+      radians:result.radians}, null, 2);
     try {await navigator.clipboard.writeText(text);document.getElementById('copy').textContent='已复制';}
     catch {window.prompt('复制关节角度：',text);}
     setTimeout(()=>document.getElementById('copy').textContent='复制关节角度',1600);

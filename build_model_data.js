@@ -102,5 +102,5 @@ for (const [name, relative] of Object.entries(meshFiles)) {
 
 const data = {source: xmlPath, generated: new Date().toISOString(), nodes: root.children,
   clouds, levelCount: 20};
-fs.writeFileSync(outPath, 'window.MODEL_DATA = ' + JSON.stringify(data) + ';\n', 'utf8');
+fs.writeFileSync(outPath, "(function(root,data){if(typeof module===\"object\"&&module.exports)module.exports=data;else root.MODEL_DATA=data;})(globalThis," + JSON.stringify(data) + ');\n', 'utf8');
 console.log(`Wrote ${outPath} (${Math.round(fs.statSync(outPath).size / 1024)} KiB)`);

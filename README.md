@@ -6,6 +6,20 @@
 
 默认选中原图的点 211（显示 J2=9、J3=9）以及 J5 第 15 档。J5 的档位到物理角度采用反向映射：第 19 档约为 -97°，第 0 档约为 180°。点击“复制关节角度”可获取包含显示档位、点号和弧度目标的 JSON。
 
+## 快速实验接口
+
+`simulator.js` 是独立计算模块，浏览器页面和 Node 脚本共用同一份档位映射与正运动学。复制 `experiment.js` 写新实验，然后运行 `node experiment.js 15`。无需启动网页或安装依赖。
+
+```js
+const model = require('./model_data');
+const sim = require('./simulator').createSimulator(model);
+const one = sim.pose({j2: 10, j3: 10, j5: 15}, {includeParts: false});
+const byPoint = sim.fromPoint(211, 15, {includeParts: false});
+const rows = sim.sweep(15); // 400 个点，按点号 1–400 排列
+```
+
+`j2` 和 `j3` 参数是内部选择器索引（0–19），`displayedLevels` 是页面上显示的档位；两者顺序相反。`j5` 参数与页面显示相同，但到物理角度的映射反向。每个结果包含 `point`、`levels`、`displayedLevels`、`radians`、`joints`、`sites`、`j5Height`、`tcpHeight`、`minMovingZ`。长度与高度均为米，角度为弧度。`pose` 默认包含绘图用 `parts`；批量 `sweep` 自动省略它。点号与高度图一致，左上角为 20，右上角为 1。运行 `node test_simulator.js` 检查映射和接口。
+
 ## 模型更新
 
 如果 MuJoCo 模型或 STL 改动，在本文件夹运行：
