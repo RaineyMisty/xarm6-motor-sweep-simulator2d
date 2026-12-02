@@ -54,22 +54,8 @@
   const canvas = document.getElementById('view');
   const ctx = canvas.getContext('2d');
   let currentGeometry;
-  const clearanceByJ5=new Map();
-  function clearances(j5) {
-    if (!clearanceByJ5.has(j5)) {
-      const heights = j5===null
-        ? Array.from({length:count*count},(_,index)=>{
-          const j2=Math.floor(index/count), j3=index%count;
-          return simulator.poseRadians({
-            joint2:simulator.levelAngle(2,j2),
-            joint3:simulator.levelAngle(3,j3)
-          },{includeParts:false}).minMovingZ;
-        })
-        : simulator.sweep(j5).map(pose=>pose.minMovingZ);
-      clearanceByJ5.set(j5,heights);
-    }
-    return clearanceByJ5.get(j5);
-  }
+  const gridAnalysis=window.GridAnalysis.createGridAnalysis(
+    simulator,window.SelfCollision,window.COLLISION_DATA);
   function hull(points) {
     const sorted = [...points].sort((a,b) => a.x-b.x || a.y-b.y);
     const cross = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
@@ -149,18 +135,20 @@
       if (!order.has(key)) order.set(key,[]);
       order.get(key).push(index);
     });
-    const heights=clearances(state.j5);
+    const metrics=gridAnalysis.forJ5(state.j5);
     for (const {row,j3,button} of gridButtons) {
       const selected=row===state.j2 && j3===state.j3;
       const sequence=order.get(`${j3},${row}`);
-      const lowest=heights[row*count+j3];
+      const {lowest,contacts}=metrics[row*count+j3];
       const ground=lowest<=0;
       button.classList.toggle('selected',selected);
       button.classList.toggle('in-memory',Boolean(sequence));
       button.classList.toggle('ground',ground);
+      button.classList.toggle('self-contact',contacts.length>0);
       button.textContent=sequence ? String(sequence[0]) : '';
       button.title=`J3 ${j3} · J2 ${row} · 最低 Z ${(lowest*1000).toFixed(1)} mm`+
-        (sequence ? ` · 动作第 ${sequence.join(', ')} 步` : '');
+        (sequence ? ` · 动作第 ${sequence.join(', ')} 步` : '')+
+        (contacts.length ? ` · 自碰撞预警：${contacts.map(pair=>pair.join(' / ')).join('，')}` : '');
       button.setAttribute('aria-label',button.title);
       button.setAttribute('aria-pressed',String(selected));
     }

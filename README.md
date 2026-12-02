@@ -12,6 +12,8 @@
 
 网格按当前 J5 角度重新计算，初始使用 J5=0 弧度：运动部件几何最低点 `Z ≤ 0` 的格子标红；所选动作经过的格子标绿，并显示从 0 开始的动作顺序。若动作多次经过同一格，格内显示第一次的序号，悬停可见全部序号。动作格触地时保留绿色填充，用红色内框提示；当前单击的格子仅有黑框。该触地判断是模型几何近似，不等同于 MuJoCo 动态碰撞结果。
 
+自碰撞预警格先染红，再用两条对角线画红色 `×`，与仅触地的红格区分；动作序号和当前黑框仍保留。网格计算与缓存位于 `grid_analysis.js`，具体自碰撞判定位于 `self_collision.js`，已标记为待复核。现有判定读取原模型的 `*_vhacd.obj` 碰撞网格并检查凸块重叠，跳过相邻连杆；它尚未等价于 MuJoCo 的接触求解，后续修改算法时只需改自碰撞模块。悬停可查看当前命中的部件。
+
 `actions/action1.js` 是动作一的显式表；`actions/action2.js` 是动作二的独立空文件。图中第 10 行、最左格对应 `J3=19, J2=10`。表里的关节档位按原图物理级别输出，与中栏反向显示的轴数字分开处理。后续添加动作时，在 `actions` 下新增同结构的文件，并在 `index.html` 中加入对应的 `script` 标签；下拉框会根据加载的动作文件自动生成。
 
 ## 快速实验接口
@@ -35,6 +37,7 @@ const rows = sim.sweep(15); // 400 个点，按点号 1–400 排列
 
 ```powershell
 node .\build_model_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
+node .\build_collision_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
 ```
 
 这会重新生成 `model_data.js`，刷新页面即可看到更新后的几何体。需要 Node.js；正常浏览页面不需要安装依赖或运行服务。

@@ -83,7 +83,8 @@
           const points = cloud.map(p => pointAt(geomFrame, p));
           if (node.name !== 'link_base')
             for (const p of points) result.minMovingZ = Math.min(result.minMovingZ, p[2]);
-          if (includeParts) result.parts.push({name:geom.name, points});
+          if (includeParts) result.parts.push({name:geom.name, points,
+            origin:geomFrame.p, quat:geomFrame.q});
         }
         for (const child of node.children) walk(child, frame);
       }
