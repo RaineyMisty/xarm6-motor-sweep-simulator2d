@@ -63,6 +63,19 @@
     setLevel:level=>{state.j5=level;update();}
   });
   let currentGeometry;
+  const trajectory=window.Trajectory.createTrajectory();
+  const trajectoryToggle=document.getElementById('trajectoryToggle');
+  document.getElementById('trajectoryClear').addEventListener('click',()=>{
+    trajectory.clear(currentGeometry?.sites.link_tcp);
+    draw();
+  });
+  trajectoryToggle.addEventListener('click',()=>{
+    if (trajectory.enabled) trajectory.disable();
+    else trajectory.enable(currentGeometry?.sites.link_tcp);
+    trajectoryToggle.textContent=trajectory.enabled ? '关闭轨迹' : '显示轨迹';
+    trajectoryToggle.setAttribute('aria-pressed',String(trajectory.enabled));
+    draw();
+  });
   const gridAnalysis=window.GridAnalysis.createGridAnalysis(
     simulator,window.SelfCollision,window.COLLISION_DATA);
   function hull(points) {
@@ -134,10 +147,20 @@
       ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle='#e15d4c';ctx.fill();
       ctx.fillStyle='#a13b31';ctx.font='bold 12px "Segoe UI",sans-serif';ctx.fillText('TCP',p.x+9,p.y+3);
     }
+    if (trajectory.enabled) {
+      ctx.fillStyle='#c23832';
+      for (const segment of trajectory.segments) {
+        for (const [x,z] of segment) {
+          const p=project([x,0,z]);
+          ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }
   }
 
   const animator=window.MotionInterpolation.createJointAnimator(angles=>{
     currentGeometry=simulator.poseRadians(angles);
+    trajectory.record(currentGeometry.sites.link_tcp);
     draw();
   },{durationMs:180});
 

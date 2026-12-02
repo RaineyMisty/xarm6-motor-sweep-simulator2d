@@ -6,7 +6,7 @@
   <title>xArm 6 / Motor Sweep</title>
   <style>
 
-    :root {font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:#353b3c;background:#f4f0e8;--line:#d5d0c6;--muted:#777d7d;--accent:#aa7441;--cell:min(calc((30vw - 102px)/20),calc((100dvh - 120px)/20))}
+    :root {font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:#353b3c;background:#f4f0e8;--line:#d5d0c6;--muted:#777d7d;--accent:#aa7441;--cell:min(calc((30vw - 102px)/20),calc((100dvh - 180px)/20))}
     * {box-sizing:border-box}
     body {margin:0;height:100dvh;padding:12px;display:flex;flex-direction:column;overflow:hidden}
     header {height:37px;flex:none;border-bottom:1px solid var(--line);margin-bottom:10px}
@@ -55,6 +55,7 @@
     .plain-button {background:#eeeae2;border:1px solid #cfc8bd;color:#454c4a;padding:5px 8px;font-size:10px}
     .plain-button:hover {background:#e2ddd2}
     .plain-button:disabled {opacity:.45;cursor:default}
+    .trajectory-controls {display:flex;gap:5px;padding:8px 9px;flex:none}
     button:focus-visible {outline:2px solid #ad7742;outline-offset:1px}
     .tools {padding:9px;display:grid;grid-template-rows:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.1fr);gap:9px;min-height:0;flex:1}
     .tool-section {min-height:0;border:1px solid var(--line);display:flex;flex-direction:column}
@@ -67,7 +68,7 @@
     .compact-list button {border:0;background:none;padding:0;color:#4d625b;font-size:10px}
     .status {font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .mapping {margin:0;min-height:0;flex:1;overflow:hidden;white-space:pre-wrap;word-break:break-all;font:10px/1.35 Consolas,monospace;color:#46524e}
-    @media (max-width:1100px) {:root {--cell:min(calc((30vw - 92px)/20),calc((100dvh - 172px)/20))}.j5-block,.j5-cell {width:42px}.panel-head {padding:0 6px}#angles {font-size:8px}}
+    @media (max-width:1100px) {:root {--cell:min(calc((30vw - 92px)/20),calc((100dvh - 210px)/20))}.j5-block,.j5-cell {width:42px}.panel-head {padding:0 6px}#angles {font-size:8px}}
     .preset-controls {display:flex;flex-direction:column;gap:6px;padding:12px;flex:none}
     .preset-controls label {font-size:11px;color:var(--muted)}
     select {width:100%;height:34px;padding:0 8px;background:#f4f0e8;border:1px solid var(--line);color:#353b3c;font:inherit;font-size:12px}
@@ -83,6 +84,7 @@
   <script src="grid_interaction.js"></script>
   <script src="j5_wheel.js"></script>
   <script src="motion_interpolation.js"></script>
+  <script src="trajectory.js"></script>
   <script src="collision_data.js"></script>
   <script src="self_collision.js"></script>
   <script src="grid_analysis.js"></script>
@@ -110,6 +112,10 @@
           <div class="j5-space"></div>
           <div class="j5-list" id="j5List"></div>
         </div>
+      </div>
+      <div class="trajectory-controls">
+        <button type="button" class="plain-button" id="trajectoryToggle" aria-pressed="false">显示轨迹</button>
+        <button type="button" class="plain-button" id="trajectoryClear">清除轨迹</button>
       </div>
     </section>
     <section class="panel">
