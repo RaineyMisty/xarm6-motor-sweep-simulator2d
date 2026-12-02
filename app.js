@@ -6,9 +6,7 @@
   const simulator = window.XArmSimulator.createSimulator(model);
   const count = simulator.count;
   const state = {j2: 10, j3: 10, j5: 15};
-  const {levelAngle, shownLevel} = simulator;
-  const deg = rad => rad * 180 / Math.PI;
-  const nice = value => value.toFixed(1);
+  const {shownLevel} = simulator;
 
   const matrix = document.getElementById('matrix');
   const labels = document.getElementById('colLabels');
@@ -20,10 +18,9 @@
     line.innerHTML = `<span class="row-label">${shownLevel(row)}</span>`;
     for (let col = 0; col < count; col++) {
       const j3 = count - 1 - col;
-      const point = row * count + j3 + 1;
       const button = document.createElement('button');
-      button.type = 'button'; button.className = 'cell'; button.textContent = point;
-      button.title = `点 ${point} · J2 档 ${shownLevel(row)} (${nice(deg(levelAngle(2,row)))}°) · J3 档 ${shownLevel(j3)} (${nice(deg(levelAngle(3,j3)))}°)`;
+      button.type = 'button'; button.className = 'cell';
+      button.title = `J3 ${shownLevel(j3)} · J2 ${shownLevel(row)}`;
       button.setAttribute('aria-label', button.title);
       button.addEventListener('click', () => { state.j2 = row; state.j3 = j3; update(); });
       line.append(button);
@@ -37,8 +34,8 @@
   for (let level = count - 1; level >= 0; level--) {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'j5-cell';
-    button.textContent = `${level} · ${nice(deg(levelAngle(5,level)))}°`;
-    button.title = `J5 档位 ${level}，目标 ${nice(deg(levelAngle(5,level)))}°`;
+    button.textContent = String(level);
+    button.title = `J5 ${level}`;
     button.setAttribute('aria-label', button.title);
     button.addEventListener('click', () => { state.j5 = level; update(); });
     j5List.append(button);
@@ -68,7 +65,7 @@
     const originX=W/2, originY=H-42-0.42*scale;
     const project=p=>({x:originX+p[0]*scale,y:originY-p[2]*scale});
 
-    ctx.fillStyle='#f9fcfd';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#f4f2ec';ctx.fillRect(0,0,W,H);
     ctx.font='11px "Segoe UI",sans-serif';ctx.textAlign='left';
     for (let x=-0.8;x<=0.801;x+=0.2) {
       const px=originX+x*scale;ctx.beginPath();ctx.moveTo(px,12);ctx.lineTo(px,H-24);
@@ -120,9 +117,11 @@
   }
 
   function update() {
+    const path=new Set((presets.get(select.value)?.steps||[]).map(step=>step.join(',')));
     for (const {row,j3,button} of gridButtons) {
       const selected=row===state.j2 && j3===state.j3;
       button.classList.toggle('selected',selected);
+      button.classList.toggle('in-memory',path.has(`${j3},${row}`));
       button.setAttribute('aria-pressed',String(selected));
     }
     for (const {level,button} of j5Buttons) {
@@ -131,26 +130,77 @@
       button.setAttribute('aria-pressed',String(selected));
     }
     currentGeometry=simulator.pose(state);
-    const point=state.j2*count+state.j3+1;
-    document.getElementById('pointValue').textContent=`${point} / ${state.j5}`;
-    document.getElementById('angles').textContent=`J2 ${nice(deg(levelAngle(2,state.j2)))}°  ·  J3 ${nice(deg(levelAngle(3,state.j3)))}°  ·  J5 ${nice(deg(levelAngle(5,state.j5)))}°`;
-    document.getElementById('j5Height').textContent=`${nice(currentGeometry.joints.joint5[2]*1000)} mm`;
-    document.getElementById('tcpHeight').textContent=`${nice(currentGeometry.sites.link_tcp[2]*1000)} mm`;
-    const lowest=currentGeometry.minMovingZ*1000;
-    const clearance=document.getElementById('clearance');
-    clearance.textContent=`${nice(lowest)} mm`;
-    clearance.style.color=lowest<0?'#bd423a':'#224e62';
     draw();
   }
-  document.getElementById('reset').addEventListener('click',()=>{state.j2=10;state.j3=10;state.j5=15;update();});
-  document.getElementById('copy').addEventListener('click',async()=>{
-    const result = simulator.pose(state, {includeParts:false});
-    const text = JSON.stringify({point:result.point, levels:result.displayedLevels,
-      radians:result.radians}, null, 2);
-    try {await navigator.clipboard.writeText(text);document.getElementById('copy').textContent='已复制';}
-    catch {window.prompt('复制关节角度：',text);}
-    setTimeout(()=>document.getElementById('copy').textContent='复制关节角度',1600);
+  const select=document.getElementById('presetSelect');
+  const preview=document.getElementById('mappingPreview');
+  const pageLabel=document.getElementById('mappingPage');
+  const presets=new Map();
+  for (const raw of window.ACTION_PRESETS||[]) {
+    const preset=window.ActionMapping.validatePreset(raw,count);
+    if (presets.has(preset.id)) throw new Error(`Duplicate action preset: ${preset.id}`);
+    presets.set(preset.id,preset);
+    const option=document.createElement('option');
+    option.value=preset.id;
+    option.textContent=preset.name;
+    select.append(option);
+  }
+  if (!presets.size) throw new Error('No action presets loaded');
+  let mapping=[], page=0;
+  function renderMapping() {
+    if (!mapping.length) {
+      preview.textContent='该动作文件暂无路径';
+      pageLabel.textContent='0 步';
+      return;
+    }
+    const pageSize=Math.max(1,Math.floor((preview.clientHeight-40)/17));
+    const pages=Math.ceil(mapping.length/pageSize);
+    page=Math.min(Math.max(page,0),pages-1);
+    const start=page*pageSize;
+    preview.replaceChildren();
+    const heading=document.createElement('div');
+    heading.className='mapping-head';
+    heading.textContent='n 0 0   →   J3 0 J2';
+    preview.append(heading);
+    for (let index=start;index<Math.min(start+pageSize,mapping.length);index++) {
+      const step=mapping[index];
+      const line=document.createElement('div');
+      line.className='mapping-row';
+      line.textContent=window.ActionMapping.formatStep(step,index);
+      line.addEventListener('click',()=>{
+        state.j3=step[0];
+        state.j2=step[1];
+        update();
+      });
+      preview.append(line);
+    }
+    pageLabel.textContent=`${start+1}–${Math.min(start+pageSize,mapping.length)} / ${mapping.length}`;
+  }
+  function changePreset() {
+    mapping=presets.get(select.value).steps;
+    page=0;
+    renderMapping();
+    update();
+  }
+  select.addEventListener('change',changePreset);
+  preview.addEventListener('copy',event=>{
+    if (!mapping.length) return;
+    event.clipboardData.setData('text/plain',window.ActionMapping.formatCode(mapping));
+    event.preventDefault();
+  });
+  preview.addEventListener('wheel',event=>{
+    event.preventDefault();
+    page+=Math.sign(event.deltaY);
+    renderMapping();
+  },{passive:false});
+  preview.addEventListener('keydown',event=>{
+    if (event.key==='ArrowDown'||event.key==='PageDown') page++;
+    else if (event.key==='ArrowUp'||event.key==='PageUp') page--;
+    else return;
+    event.preventDefault();renderMapping();
   });
   new ResizeObserver(draw).observe(canvas);
+  new ResizeObserver(renderMapping).observe(preview);
+  changePreset();
   update();
 })();
