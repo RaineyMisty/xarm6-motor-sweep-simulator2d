@@ -136,6 +136,11 @@
     }
   }
 
+  const animator=window.MotionInterpolation.createJointAnimator(angles=>{
+    currentGeometry=simulator.poseRadians(angles);
+    draw();
+  },{durationMs:180});
+
   function update() {
     const steps=presets.get(select.value)?.steps||[];
     const order=new Map();
@@ -166,12 +171,11 @@
       button.classList.toggle('selected',selected);
       button.setAttribute('aria-pressed',String(selected));
     }
-    currentGeometry=simulator.poseRadians({
+    animator.setTarget({
       joint2:state.j2===null ? 0 : simulator.levelAngle(2,state.j2),
       joint3:state.j3===null ? 0 : simulator.levelAngle(3,state.j3),
       joint5:state.j5===null ? 0 : simulator.levelAngle(5,state.j5)
     });
-    draw();
   }
   const select=document.getElementById('presetSelect');
   const preview=document.getElementById('mappingPreview');
