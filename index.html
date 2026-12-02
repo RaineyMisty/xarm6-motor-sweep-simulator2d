@@ -30,6 +30,7 @@
     .col-labels,.matrix-row {display:grid;grid-template-columns:18px repeat(20,var(--cell));align-items:center}
     .col-labels {height:16px;text-align:center;color:var(--muted);font-size:9px}
     .matrix-row {height:var(--cell)}
+    #matrix {user-select:none;touch-action:none}
     .row-label {text-align:center;color:var(--muted);font-size:9px}
     button {font:inherit;cursor:pointer}
     .cell,.j5-cell {padding:0;border:1px solid #d5d4cf;background:#eeeae2;color:#626a69;border-radius:0;font-variant-numeric:tabular-nums}
@@ -74,6 +75,7 @@
   <script src="model_data.js"></script>
   <script src="simulator.js"></script>
   <script src="action_mapping.js"></script>
+  <script src="grid_interaction.js"></script>
   <script src="actions/action1.js"></script>
   <script src="actions/action2.js"></script>
   <script src="app.js" defer></script>

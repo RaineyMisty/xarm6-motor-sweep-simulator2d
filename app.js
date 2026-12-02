@@ -9,6 +9,12 @@
   const {shownLevel} = simulator;
 
   const matrix = document.getElementById('matrix');
+  function selectGridPose(j2, j3) {
+    if (state.j2 === j2 && state.j3 === j3) return;
+    state.j2 = j2;
+    state.j3 = j3;
+    update();
+  }
   const labels = document.getElementById('colLabels');
   labels.innerHTML = '<span></span>' + Array.from({length:count}, (_, col) => `<span>${col}</span>`).join('');
   const gridButtons = [];
@@ -20,14 +26,17 @@
       const j3 = count - 1 - col;
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'cell';
+      button.dataset.j2 = String(row);
+      button.dataset.j3 = String(j3);
       button.title = `J3 ${shownLevel(j3)} · J2 ${shownLevel(row)}`;
       button.setAttribute('aria-label', button.title);
-      button.addEventListener('click', () => { state.j2 = row; state.j3 = j3; update(); });
+      button.addEventListener('click', () => selectGridPose(row, j3));
       line.append(button);
       gridButtons.push({row, j3, button});
     }
     matrix.append(line);
   }
+  window.GridInteraction.attachDragSelection(matrix, selectGridPose);
 
   const j5List = document.getElementById('j5List');
   const j5Buttons = [];
