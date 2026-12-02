@@ -15,6 +15,19 @@ assert.deepEqual(selected.displayedLevels, {J2:9, J3:9, J5:15});
 assert.ok(Math.abs(selected.j5Height - 0.640775284301241) < 1e-10);
 assert.ok(Math.abs(selected.tcpHeight - 0.8777624503726827) < 1e-10);
 assert.equal(selected.parts.length > 0, true);
+const home = sim.poseRadians();
+assert.equal(home.point, null);
+assert.equal(home.levels, null);
+assert.deepEqual(home.radians, {joint1:0,joint2:0,joint3:0,joint4:0,joint5:0,joint6:0});
+assert.ok(Number.isFinite(home.j5Height));
+const samePose = sim.poseRadians({
+  joint2:sim.levelAngle(2,10),
+  joint3:sim.levelAngle(3,10),
+  joint5:sim.levelAngle(5,15)
+}, {includeParts:false});
+assert.ok(Math.abs(samePose.j5Height-selected.j5Height)<1e-10);
+assert.ok(Math.abs(samePose.minMovingZ-selected.minMovingZ)<1e-10);
+assert.throws(() => sim.poseRadians({joint2:NaN}), RangeError);
 
 const sweep = sim.sweep(15);
 assert.equal(sweep.length, 400);

@@ -56,14 +56,10 @@
     }
     const shownLevel = level => count - 1 - level;
     const pointNumber = (j2, j3) => j2 * count + j3 + 1;
-    function pose(levels, options = {}) {
-      const {j2, j3, j5} = levels;
-      checkLevel(j2, 'j2'); checkLevel(j3, 'j3'); checkLevel(j5, 'j5');
+    function forward(radians, options, metadata) {
       const includeParts = options.includeParts !== false;
-      const radians = {joint1:0, joint2:levelAngle(2,j2), joint3:levelAngle(3,j3),
-        joint4:0, joint5:levelAngle(5,j5), joint6:0};
-      const result = {point:pointNumber(j2,j3), levels:{j2,j3,j5},
-        displayedLevels:{J2:shownLevel(j2),J3:shownLevel(j3),J5:j5},
+      const result = {point:metadata.point, levels:metadata.levels,
+        displayedLevels:metadata.displayedLevels,
         radians, joints:{}, sites:{}, minMovingZ:Infinity};
       if (includeParts) result.parts = [];
       function walk(node, parent) {
@@ -96,6 +92,23 @@
       result.tcpHeight = result.sites.link_tcp?.[2] ?? null;
       return result;
     }
+    function pose(levels, options = {}) {
+      const {j2, j3, j5} = levels;
+      checkLevel(j2, 'j2'); checkLevel(j3, 'j3'); checkLevel(j5, 'j5');
+      const radians = {joint1:0, joint2:levelAngle(2,j2), joint3:levelAngle(3,j3),
+        joint4:0, joint5:levelAngle(5,j5), joint6:0};
+      return forward(radians,options,{point:pointNumber(j2,j3),levels:{j2,j3,j5},
+        displayedLevels:{J2:shownLevel(j2),J3:shownLevel(j3),J5:j5}});
+    }
+    function poseRadians(angles = {}, options = {}) {
+      const radians = {joint1:0,joint2:0,joint3:0,joint4:0,joint5:0,joint6:0};
+      for (const [name,angle] of Object.entries(angles)) {
+        if (!(name in radians) || !Number.isFinite(angle))
+          throw new RangeError(`Invalid joint angle: ${name}`);
+        radians[name]=angle;
+      }
+      return forward(radians,options,{point:null,levels:null,displayedLevels:null});
+    }
     function fromPoint(point, j5 = 15, options = {}) {
       if (!Number.isInteger(point) || point < 1 || point > count * count)
         throw new RangeError(`point must be an integer from 1 to ${count * count}`);
@@ -106,7 +119,7 @@
       checkLevel(j5, 'j5');
       return Array.from({length:count * count}, (_, i) => fromPoint(i + 1, j5, {includeParts:false}));
     }
-    return {count, levelAngle, shownLevel, pointNumber, pose, fromPoint, sweep};
+    return {count, levelAngle, shownLevel, pointNumber, pose, poseRadians, fromPoint, sweep};
   }
   return {createSimulator};
 });

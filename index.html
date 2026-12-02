@@ -33,15 +33,17 @@
     .row-label {text-align:center;color:var(--muted);font-size:9px}
     button {font:inherit;cursor:pointer}
     .cell,.j5-cell {padding:0;border:1px solid #d5d4cf;background:#eeeae2;color:#626a69;border-radius:0;font-variant-numeric:tabular-nums}
-    .cell {width:calc(var(--cell) - 1px);height:calc(var(--cell) - 1px)}
+    .cell {width:calc(var(--cell) - 1px);height:calc(var(--cell) - 1px);font-size:9px;line-height:1;font-weight:650}
     .cell:hover,.j5-cell:hover {background:#d7e0dc}
-    .cell.in-memory {background:#bdd8c4;border-color:#a8c9b0}
-    .cell.selected {background:#b27b48;border-color:#8d592b;color:white;font-weight:750}
+    .cell.ground {background:#d98883;border-color:#c16b66;color:#301c1b}
+    .cell.in-memory {background:#88c59b;border-color:#549b70;color:#173727;font-weight:750}
+    .cell.ground.in-memory {box-shadow:inset 0 0 0 2px #bd514c}
+    .cell.selected {outline:2px solid #202820;outline-offset:-2px}
     .j5-block {width:48px;flex:none}
     .j5-space {height:16px}
     .j5-list {display:grid;grid-template-rows:repeat(20,var(--cell))}
     .j5-cell {width:48px;height:calc(var(--cell) - 1px);font-size:9px}
-    .j5-cell.selected {background:#668a80;border-color:#44685f;color:white;font-weight:700}
+    .j5-cell.selected {outline:2px solid #202820;outline-offset:-2px;font-weight:700}
     .button-row,.action-row {display:flex;gap:5px;flex-wrap:wrap}
     .button-row {padding:9px 9px 0}
     .plain-button {background:#eeeae2;border:1px solid #cfc8bd;color:#454c4a;padding:5px 8px;font-size:10px}

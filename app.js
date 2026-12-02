@@ -5,7 +5,7 @@
 
   const simulator = window.XArmSimulator.createSimulator(model);
   const count = simulator.count;
-  const state = {j2: 10, j3: 10, j5: 15};
+  const state = {j2: null, j3: null, j5: null};
   const {shownLevel} = simulator;
 
   const matrix = document.getElementById('matrix');
@@ -45,6 +45,22 @@
   const canvas = document.getElementById('view');
   const ctx = canvas.getContext('2d');
   let currentGeometry;
+  const clearanceByJ5=new Map();
+  function clearances(j5) {
+    if (!clearanceByJ5.has(j5)) {
+      const heights = j5===null
+        ? Array.from({length:count*count},(_,index)=>{
+          const j2=Math.floor(index/count), j3=index%count;
+          return simulator.poseRadians({
+            joint2:simulator.levelAngle(2,j2),
+            joint3:simulator.levelAngle(3,j3)
+          },{includeParts:false}).minMovingZ;
+        })
+        : simulator.sweep(j5).map(pose=>pose.minMovingZ);
+      clearanceByJ5.set(j5,heights);
+    }
+    return clearanceByJ5.get(j5);
+  }
   function hull(points) {
     const sorted = [...points].sort((a,b) => a.x-b.x || a.y-b.y);
     const cross = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
@@ -117,11 +133,26 @@
   }
 
   function update() {
-    const path=new Set((presets.get(select.value)?.steps||[]).map(step=>step.join(',')));
+    const steps=presets.get(select.value)?.steps||[];
+    const order=new Map();
+    steps.forEach(([j3,j2],index)=>{
+      const key=`${j3},${j2}`;
+      if (!order.has(key)) order.set(key,[]);
+      order.get(key).push(index);
+    });
+    const heights=clearances(state.j5);
     for (const {row,j3,button} of gridButtons) {
       const selected=row===state.j2 && j3===state.j3;
+      const sequence=order.get(`${j3},${row}`);
+      const lowest=heights[row*count+j3];
+      const ground=lowest<=0;
       button.classList.toggle('selected',selected);
-      button.classList.toggle('in-memory',path.has(`${j3},${row}`));
+      button.classList.toggle('in-memory',Boolean(sequence));
+      button.classList.toggle('ground',ground);
+      button.textContent=sequence ? String(sequence[0]) : '';
+      button.title=`J3 ${j3} · J2 ${row} · 最低 Z ${(lowest*1000).toFixed(1)} mm`+
+        (sequence ? ` · 动作第 ${sequence.join(', ')} 步` : '');
+      button.setAttribute('aria-label',button.title);
       button.setAttribute('aria-pressed',String(selected));
     }
     for (const {level,button} of j5Buttons) {
@@ -129,7 +160,11 @@
       button.classList.toggle('selected',selected);
       button.setAttribute('aria-pressed',String(selected));
     }
-    currentGeometry=simulator.pose(state);
+    currentGeometry=simulator.poseRadians({
+      joint2:state.j2===null ? 0 : simulator.levelAngle(2,state.j2),
+      joint3:state.j3===null ? 0 : simulator.levelAngle(3,state.j3),
+      joint5:state.j5===null ? 0 : simulator.levelAngle(5,state.j5)
+    });
     draw();
   }
   const select=document.getElementById('presetSelect');
