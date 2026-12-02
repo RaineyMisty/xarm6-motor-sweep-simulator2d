@@ -10,6 +10,7 @@
 
   const matrix = document.getElementById('matrix');
   function selectGridPose(j2, j3) {
+    if (playing) stopPlayback();
     if (state.j2 === j2 && state.j3 === j3) return;
     state.j2 = j2;
     state.j3 = j3;
@@ -46,7 +47,7 @@
     button.textContent = String(level);
     button.title = `J5 ${level}`;
     button.setAttribute('aria-label', button.title);
-    button.addEventListener('click', () => { state.j5 = level; update(); });
+    button.addEventListener('click', () => { if (playing) stopPlayback(); state.j5 = level; update(); });
     j5List.append(button);
     j5Buttons.push({level, button});
   }
@@ -60,7 +61,7 @@
     count,
     homeLevel:homeJ5Level,
     getLevel:()=>state.j5,
-    setLevel:level=>{state.j5=level;update();}
+    setLevel:level=>{if (playing) stopPlayback();state.j5=level;update();}
   });
   let currentGeometry;
   const trajectory=window.Trajectory.createTrajectory();
@@ -203,6 +204,8 @@
   const select=document.getElementById('presetSelect');
   const preview=document.getElementById('mappingPreview');
   const pageLabel=document.getElementById('mappingPage');
+  const playbackToggle=document.getElementById('playbackToggle');
+  const playbackStatus=document.getElementById('playbackStatus');
   const presets=new Map();
   for (const raw of window.ACTION_PRESETS||[]) {
     const preset=window.ActionMapping.validatePreset(raw,count);
@@ -214,7 +217,51 @@
     select.append(option);
   }
   if (!presets.size) throw new Error('No action presets loaded');
-  let mapping=[], page=0;
+  let mapping=[], page=0, playing=false, playbackFrame=null, activeStep=-1;
+  function stopPlayback(completed=false) {
+    if (playbackFrame!==null) cancelAnimationFrame(playbackFrame);
+    playbackFrame=null;
+    playing=false;
+    playbackToggle.textContent='播放动画';
+    playbackToggle.setAttribute('aria-pressed','false');
+    playbackStatus.textContent=completed ? `完成 ${mapping.length} / ${mapping.length}` : '已停止';
+    if (!completed) activeStep=-1;
+    renderMapping();
+  }
+  function playNextStep() {
+    if (!playing) return;
+    if (activeStep+1>=mapping.length) {stopPlayback(true);return;}
+    activeStep++;
+    const [j3,j2]=mapping[activeStep];
+    state.j3=j3;
+    state.j2=j2;
+    update();
+    const target={
+      joint2:simulator.levelAngle(2,j2),
+      joint3:simulator.levelAngle(3,j3),
+      joint5:state.j5===null ? 0 : simulator.levelAngle(5,state.j5)
+    };
+    const pageSize=Math.max(1,Math.floor((preview.clientHeight-40)/17));
+    page=Math.floor(activeStep/pageSize);
+    renderMapping();
+    playbackStatus.textContent=`${activeStep+1} / ${mapping.length}`;
+    function waitForPose() {
+      if (!playing) return;
+      const current=animator.getCurrent();
+      if (Object.keys(target).every(name=>current?.[name]===target[name])) playNextStep();
+      else playbackFrame=requestAnimationFrame(waitForPose);
+    }
+    playbackFrame=requestAnimationFrame(waitForPose);
+  }
+  playbackToggle.addEventListener('click',()=>{
+    if (playing) {stopPlayback();return;}
+    if (!mapping.length) return;
+    playing=true;
+    activeStep=-1;
+    playbackToggle.textContent='停止播放';
+    playbackToggle.setAttribute('aria-pressed','true');
+    playNextStep();
+  });
   function renderMapping() {
     if (!mapping.length) {
       preview.textContent='该动作文件暂无路径';
@@ -234,8 +281,10 @@
       const step=mapping[index];
       const line=document.createElement('div');
       line.className='mapping-row';
+      line.classList.toggle('playing',index===activeStep);
       line.textContent=window.ActionMapping.formatStep(step,index);
       line.addEventListener('click',()=>{
+        if (playing) stopPlayback();
         state.j3=step[0];
         state.j2=step[1];
         update();
@@ -245,7 +294,11 @@
     pageLabel.textContent=`${start+1}–${Math.min(start+pageSize,mapping.length)} / ${mapping.length}`;
   }
   function changePreset() {
+    if (playing) stopPlayback();
+    activeStep=-1;
     mapping=presets.get(select.value).steps;
+    playbackToggle.disabled=!mapping.length;
+    playbackStatus.textContent=`${mapping.length} 步`;
     page=0;
     renderMapping();
     update();

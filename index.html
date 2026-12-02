@@ -71,12 +71,15 @@
     @media (max-width:1100px) {:root {--cell:min(calc((30vw - 92px)/20),calc((100dvh - 210px)/20))}.j5-block,.j5-cell {width:42px}.panel-head {padding:0 6px}#angles {font-size:8px}}
     .preset-controls {display:flex;flex-direction:column;gap:6px;padding:12px;flex:none}
     .preset-controls label {font-size:11px;color:var(--muted)}
+    .playback-controls {display:flex;align-items:center;gap:8px}
+    .playback-controls small {font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
     select {width:100%;height:34px;padding:0 8px;background:#f4f0e8;border:1px solid var(--line);color:#353b3c;font:inherit;font-size:12px}
     .preview {margin:0 12px;min-height:0;flex:1;border:1px solid var(--line);background:#f7f5ef;overflow:hidden;padding:10px;font:11px/1.5 Consolas,monospace;white-space:pre}
     .preview-footer {padding:8px 12px;color:var(--muted);font:10px Consolas,monospace}
     .mapping-head {height:23px;border-bottom:1px solid var(--line);font-weight:700;color:#666d6a}
     .mapping-row {display:block;width:100%;height:17px;padding:0;border:0;background:transparent;text-align:left;font:11px/17px Consolas,monospace;color:#3c4743}
     .mapping-row:hover {background:#e6e3d9}
+    .mapping-row.playing {background:#d7e0dc;font-weight:700}
   </style>
   <script src="model_data.js"></script>
   <script src="simulator.js"></script>
@@ -123,6 +126,10 @@
       <div class="preset-controls">
         <label for="presetSelect">预设动作</label>
         <select id="presetSelect"></select>
+        <div class="playback-controls">
+          <button type="button" class="plain-button" id="playbackToggle" aria-pressed="false">播放动画</button>
+          <small id="playbackStatus"></small>
+        </div>
       </div>
       <div class="preview" id="mappingPreview" tabindex="0" aria-label="动作映射表"></div>
       <div class="preview-footer" id="mappingPage"></div>
