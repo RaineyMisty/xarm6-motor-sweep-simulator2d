@@ -53,6 +53,15 @@
 
   const canvas = document.getElementById('view');
   const ctx = canvas.getContext('2d');
+  const homeJ5Level=Array.from({length:count},(_,level)=>level)
+    .reduce((best,level)=>Math.abs(simulator.levelAngle(5,level))<
+      Math.abs(simulator.levelAngle(5,best)) ? level : best,0);
+  window.J5Wheel.attachWheelSelection([canvas,matrix,j5List],{
+    count,
+    homeLevel:homeJ5Level,
+    getLevel:()=>state.j5,
+    setLevel:level=>{state.j5=level;update();}
+  });
   let currentGeometry;
   const gridAnalysis=window.GridAnalysis.createGridAnalysis(
     simulator,window.SelfCollision,window.COLLISION_DATA);
