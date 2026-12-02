@@ -177,15 +177,18 @@
     for (const {row,j3,button} of gridButtons) {
       const selected=row===state.j2 && j3===state.j3;
       const sequence=order.get(`${j3},${row}`);
+      const j5Changes=sequence?.filter(index=>steps[index].length===3) || [];
       const {lowest,contacts}=metrics[row*count+j3];
       const ground=lowest<=0;
       button.classList.toggle('selected',selected);
       button.classList.toggle('in-memory',Boolean(sequence));
+      button.classList.toggle('j5-change',j5Changes.length>0);
       button.classList.toggle('ground',ground);
       button.classList.toggle('self-contact',contacts.length>0);
       button.textContent=sequence ? String(sequence[0]) : '';
-      button.title=`J3 ${j3} · J2 ${row} · 最低 Z ${(lowest*1000).toFixed(1)} mm`+
+      button.title=`J3 ${shownLevel(j3)} · J2 ${shownLevel(row)} · 最低 Z ${(lowest*1000).toFixed(1)} mm`+
         (sequence ? ` · 动作第 ${sequence.join(', ')} 步` : '')+
+        (j5Changes.length ? ` · J5 调整 ${j5Changes.map(index=>`${index}→${steps[index][2]}`).join(', ')}` : '')+
         (contacts.length ? ` · 自碰撞预警：${contacts.map(pair=>pair.join(' / ')).join('，')}` : '');
       button.setAttribute('aria-label',button.title);
       button.setAttribute('aria-pressed',String(selected));
@@ -232,9 +235,10 @@
     if (!playing) return;
     if (activeStep+1>=mapping.length) {stopPlayback(true);return;}
     activeStep++;
-    const [j3,j2]=mapping[activeStep];
+    const [j3,j2,j5]=mapping[activeStep];
     state.j3=j3;
     state.j2=j2;
+    if (j5!==undefined) state.j5=j5;
     update();
     const target={
       joint2:simulator.levelAngle(2,j2),
@@ -275,7 +279,7 @@
     preview.replaceChildren();
     const heading=document.createElement('div');
     heading.className='mapping-head';
-    heading.textContent='n 0 0   →   J3 0 J2';
+    heading.textContent='n 0 0   →   J3 0 J2（网格档位）';
     preview.append(heading);
     for (let index=start;index<Math.min(start+pageSize,mapping.length);index++) {
       const step=mapping[index];
@@ -287,6 +291,9 @@
         if (playing) stopPlayback();
         state.j3=step[0];
         state.j2=step[1];
+        for (let cursor=index;cursor>=0;cursor--) {
+          if (mapping[cursor].length===3) {state.j5=mapping[cursor][2];break;}
+        }
         update();
       });
       preview.append(line);
