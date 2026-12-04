@@ -7,6 +7,7 @@
   const count = simulator.count;
   const state = {j2: null, j3: null, j5: null};
   const {shownLevel} = simulator;
+  const mobilePortraitQuery=window.matchMedia('(max-width:700px) and (orientation:portrait)');
 
   const matrix = document.getElementById('matrix');
   function selectGridPose(j2, j3) {
@@ -31,7 +32,9 @@
       button.dataset.j3 = String(j3);
       button.title = `J3 ${shownLevel(j3)} · J2 ${shownLevel(row)}`;
       button.setAttribute('aria-label', button.title);
-      button.addEventListener('click', () => selectGridPose(row, j3));
+      button.addEventListener('click', event=>{
+        if (event.detail===0) selectGridPose(row,j3);
+      });
       line.append(button);
       gridButtons.push({row, j3, button});
     }
@@ -70,6 +73,7 @@
   const ballPeak=document.getElementById('ballPeak');
   const ballStatus=document.getElementById('ballStatus');
   const ballRecord=document.getElementById('ballRecord');
+  const magnetToggle=document.getElementById('magnetToggle');
   let gripperVelocity={x:0,z:0};
   function toggleBallMagnet(event) {
     event.preventDefault();
@@ -84,6 +88,7 @@
   }
   for (const area of [canvas,matrix,j5List])
     area.addEventListener('contextmenu',toggleBallMagnet);
+  magnetToggle.addEventListener('click',toggleBallMagnet);
   const trajectory=window.Trajectory.createTrajectory();
   const trajectoryToggle=document.getElementById('trajectoryToggle');
   document.getElementById('trajectoryClear').addEventListener('click',()=>{
@@ -115,7 +120,7 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const W=box.width,H=box.height;
     ctx.clearRect(0,0,W,H);
-    const scale = Math.max(1,Math.min((W-78)/1.78,(H-55)/1.55));
+    const scale = Math.max(1,Math.min(mobilePortraitQuery.matches ? W/2.12 : (W-78)/1.78,(H-55)/1.55));
     const originX=W/2, originY=H-42-0.42*scale;
     ball.setBounds(-originX/scale,(W-originX)/scale);
     const project=p=>({x:originX+p[0]*scale,y:originY-p[2]*scale});
@@ -258,6 +263,26 @@
   const select=document.getElementById('presetSelect');
   const preview=document.getElementById('mappingPreview');
   const pageLabel=document.getElementById('mappingPage');
+  const mappingPanel=document.querySelector('.mapping-panel');
+  const mobileMappingToggle=document.getElementById('mobileMappingToggle');
+  const mobileMappingClose=document.getElementById('mobileMappingClose');
+  function setMobileMappingOpen(open) {
+    mappingPanel.classList.toggle('mapping-open',open);
+    mobileMappingToggle.setAttribute('aria-expanded',String(open));
+    if (open) {renderMapping();mobileMappingClose.focus();}
+    else if (mobilePortraitQuery.matches) mobileMappingToggle.focus();
+  }
+  mobileMappingToggle.addEventListener('click',()=>setMobileMappingOpen(true));
+  mobileMappingClose.addEventListener('click',()=>setMobileMappingOpen(false));
+  document.getElementById('mobileMappingScrim').addEventListener('click',()=>setMobileMappingOpen(false));
+  document.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && mappingPanel.classList.contains('mapping-open'))
+      setMobileMappingOpen(false);
+  });
+  mobilePortraitQuery.addEventListener('change',event=>{
+      if (!event.matches && mappingPanel.classList.contains('mapping-open'))
+        setMobileMappingOpen(false);
+    });
   const mappingRowHeight=28;
   const playbackToggle=document.getElementById('playbackToggle');
   const playbackStatus=document.getElementById('playbackStatus');
@@ -459,6 +484,8 @@
     lastTcp=tcp ? [tcp[0],tcp[2]] : null;
     if (ball.state.held && ballStatus.textContent.startsWith('MAGNET'))
       ballStatus.textContent='HELD · RIGHT CLICK TO THROW';
+    magnetToggle.setAttribute('aria-pressed',String(ball.state.magnet));
+    magnetToggle.textContent=ball.state.magnet ? 'Release' : 'Magnet';
     const record=heightRecord.update(time,ball.state);
     ballHeight.textContent=`${record.currentMm} mm`;
     ballPeak.textContent=`BEST ${record.bestMm} mm`;

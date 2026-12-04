@@ -16,6 +16,10 @@ The yellow ball in the left view is a separate two-dimensional physics toy. Grav
 
 The ball field's side boundaries follow the arm canvas edges. The floor stays level except for matching small rounded corners within about 0.08 m of each wall, keeping the ball out of the sharp corners. There is no long slope behind the base on the left.
 
+## Mobile Portrait
+
+On a phone in portrait orientation, the arm view and action controls share the top row, while the J2/J3 grid and J5 column take the larger lower area. Touch and drag across the grid to change the pose continuously. The Magnet button in the arm view picks up or releases the ball, and Mapping opens the full-width mapping table. Desktop landscape keeps the three-column layout.
+
 ## Project Layout
 
 - `index.html`: Offline page entry point.

@@ -27,14 +27,17 @@
         matrix.releasePointerCapture(event.pointerId);
     }
     function down(event) {
-      if (activePointer !== null || event.pointerType !== 'mouse' || event.button !== 0 || !cellAt(event)) return;
+      if (activePointer !== null || !['mouse','touch','pen'].includes(event.pointerType) ||
+          event.button !== 0 || (event.pointerType !== 'mouse' && event.isPrimary === false) ||
+          !cellAt(event)) return;
+      if (event.pointerType !== 'mouse') event.preventDefault();
       activePointer = event.pointerId;
       matrix.setPointerCapture(event.pointerId);
       selectAt(event);
     }
     function move(event) {
       if (event.pointerId !== activePointer) return;
-      if (!(event.buttons & 1)) { finish(event); return; }
+      if (event.pointerType === 'mouse' && !(event.buttons & 1)) { finish(event); return; }
       selectAt(event);
     }
     function up(event) {

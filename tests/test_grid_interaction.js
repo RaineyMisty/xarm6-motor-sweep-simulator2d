@@ -18,9 +18,12 @@ const matrix = {
 const selected = [];
 attachDragSelection(matrix, (j2,j3) => selected.push([j2,j3]),
   x => cells[x] || null);
-const fire = (name,x,button=0,buttons=1) => handlers.get(name)({
-  pointerId:7,pointerType:'mouse',button,buttons,clientX:x,clientY:0
-});
+const fire = (name,x,button=0,buttons=1,pointerType='mouse',pointerId=7) => {
+  let prevented=false;
+  handlers.get(name)({pointerId,pointerType,button,buttons,clientX:x,clientY:0,
+    isPrimary:true,preventDefault:()=>{prevented=true;}});
+  return prevented;
+};
 
 fire('pointerdown',0,2,2);
 assert.deepEqual(selected,[]);
@@ -39,4 +42,10 @@ fire('pointerdown',0);
 fire('pointermove',1,0,0);
 assert.equal(captured,null);
 assert.deepEqual(selected,[[4,0],[4,1],[4,0]]);
+assert.equal(fire('pointerdown',0,0,1,'touch',8),true);
+assert.equal(captured,8);
+fire('pointermove',1,0,0,'touch',8);
+fire('pointerup',1,0,0,'touch',8);
+assert.equal(captured,null);
+assert.deepEqual(selected,[[4,0],[4,1],[4,0],[4,0],[4,1]]);
 console.log('Grid drag selection OK');

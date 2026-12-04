@@ -95,6 +95,8 @@
     .preview {margin:0 8px;min-height:0;flex:1;border:1px solid var(--line);background:#f7f5ef;color:#3c4743;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 6px 8px;font:11px/1.4 Consolas,monospace;text-align:center}
     .preview::-webkit-scrollbar {display:none}
     .preview-footer {padding:8px 12px;color:var(--muted);font:10px Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em;text-align:center}
+    .mapping-sheet {display:flex;flex-direction:column;min-height:0;flex:1}
+    .mobile-only,.mobile-sheet-head,.mobile-mapping-scrim {display:none}
     .mapping-head,.mapping-row {display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 28px;column-gap:3px;align-items:center;text-align:center}
     .mapping-head {position:sticky;top:0;z-index:1;height:36px;border-bottom:1px solid var(--line);background:#f7f5ef;color:#535c58}
     .mapping-title {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0}
@@ -113,6 +115,51 @@
     .mapping-row.playing .mapping-j5.changed {background:#c9dceb}
     @media (max-width:1100px) {.mapping-value {font-size:10px}.mapping-title strong,.mapping-j5-title {font-size:8px}.mapping-title small {font-size:8px}}
     @media (max-width:1000px) {.mapping-value {font-size:8px}.mapping-title strong {letter-spacing:0}.mapping-title small,.mapping-long {display:none}}
+    @media (max-width:700px) and (orientation:portrait) {
+      :root {--cell:min(calc((100vw - 60px)/21),calc((60dvh - 100px)/20))}
+      body {padding:6px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+      header {height:24px;margin-bottom:5px}
+      h1 {font-size:11px;letter-spacing:.05em}
+      main {grid-template-columns:minmax(0,7fr) minmax(0,3fr);grid-template-rows:minmax(0,40fr) minmax(0,60fr);gap:5px}
+      .arm-panel {grid-column:1;grid-row:1}
+      .mapping-panel {grid-column:2;grid-row:1}
+      .controls {grid-column:1 / -1;grid-row:2}
+      .panel-head {height:25px;padding:0 3px}
+      .panel-head h2 {font-size:9px;letter-spacing:.03em}
+      .ball-hud {top:4px;left:4px;min-width:0;padding:4px 5px}
+      .ball-hud span,.ball-hud small {font-size:7px}
+      .ball-hud strong {font-size:14px;margin:1px 0}
+      .ball-status {display:none!important}
+      .ball-record {top:62px;left:6px;font-size:9px;padding:3px 5px}
+      .mobile-only {display:inline-flex}
+      .mobile-magnet {position:absolute;right:6px;bottom:6px;min-width:62px;height:32px;padding:0 6px;background:#f3ce63;border:1px solid #a97713;color:#4b3612;font-size:10px;font-weight:700;align-items:center;justify-content:center}
+      .mobile-magnet[aria-pressed="true"] {background:#d99b13}
+      .pickers {flex:1;align-items:center;justify-content:center;padding:2px 0;gap:3px}
+      .matrix-title,.j5-title {height:15px}
+      .row-label,.col-labels,.cell,.j5-cell {font-size:8px}
+      .j5-block,.j5-cell {width:32px}
+      .j5-list {touch-action:none}
+      .trajectory-controls {padding:5px;gap:5px}
+      .trajectory-controls .plain-button {height:30px;min-width:0;flex:1;max-width:145px;font-size:9px;padding:0 3px}
+      .preset-controls {padding:5px;gap:5px}
+      .preset-controls label {display:none}
+      .preset-controls select {height:32px;padding:0 2px;font-size:10px}
+      .playback-controls {flex-direction:column;gap:4px}
+      .playback-controls .plain-button {width:100%;height:32px;padding:0 2px;font-size:10px}
+      .speed-control {width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+      .speed-button {width:100%;height:27px;font-size:8px}
+      .playback-status {font-size:9px;white-space:normal}
+      .mobile-map-button {width:100%;height:30px;align-items:center;justify-content:center}
+      .mapping-sheet {display:none}
+      .mapping-panel.mapping-open .mobile-mapping-scrim {display:block;position:fixed;inset:0;z-index:19;background:rgba(33,38,37,.35);border:0;padding:0}
+      .mapping-panel.mapping-open .mapping-sheet {display:flex;position:fixed;inset:max(38px,env(safe-area-inset-top)) 7px max(7px,env(safe-area-inset-bottom));z-index:20;background:#faf8f3;border:1px solid var(--line)}
+      .mobile-sheet-head {height:40px;padding:0 9px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:11px;font-weight:700;flex:none}
+      .mobile-sheet-head .plain-button {height:29px;min-width:55px}
+      .mapping-head,.mapping-row {grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 28px}
+      .mapping-value {font-size:11px}
+      .mapping-title strong,.mapping-j5-title {font-size:9px}
+      .mapping-title small,.mapping-long {display:initial}
+    }
   </style>
   <script src="data/model_data.js"></script>
   <script src="src/simulator.js"></script>
@@ -133,7 +180,7 @@
 <body>
   <header><h1>XARM 6 / MOTOR SWEEP</h1></header>
   <main>
-    <section class="panel">
+    <section class="panel arm-panel">
       <div class="panel-head"><h2>ARM VIEW</h2></div>
       <div class="arm-stage">
         <canvas id="view" aria-label="xArm 6 side view with throwable ball"></canvas>
@@ -144,6 +191,7 @@
           <small class="ball-status" id="ballStatus">RIGHT CLICK VIEW / GRID · MAGNET</small>
         </div>
         <div class="ball-record" id="ballRecord" hidden>NEW HEIGHT!</div>
+        <button type="button" class="mobile-only mobile-magnet" id="magnetToggle" aria-pressed="false" aria-label="Toggle ball magnet">Magnet</button>
       </div>
     </section>
     <section class="panel controls">
@@ -165,7 +213,7 @@
         <button type="button" class="plain-button" id="trajectoryClear">Clear trajectory</button>
       </div>
     </section>
-    <section class="panel">
+    <section class="panel mapping-panel">
       <div class="panel-head"><h2>ACTION MAPPING</h2></div>
       <div class="preset-controls">
         <label for="presetSelect">Preset action</label>
@@ -179,9 +227,14 @@
           </div>
         </div>
         <small id="playbackStatus" class="playback-status"></small>
+        <button type="button" class="plain-button mobile-only mobile-map-button" id="mobileMappingToggle" aria-expanded="false" aria-controls="mobileMappingSheet">Mapping</button>
       </div>
-      <div class="preview" id="mappingPreview" tabindex="0" aria-label="Action mapping table"></div>
-      <div class="preview-footer" id="mappingPage"></div>
+      <button type="button" class="mobile-mapping-scrim" id="mobileMappingScrim" aria-label="Close mapping"></button>
+      <div class="mapping-sheet" id="mobileMappingSheet">
+        <div class="mobile-sheet-head"><span>ACTION MAPPING</span><button type="button" class="plain-button" id="mobileMappingClose">Close</button></div>
+        <div class="preview" id="mappingPreview" tabindex="0" aria-label="Action mapping table"></div>
+        <div class="preview-footer" id="mappingPage"></div>
+      </div>
     </section>
   </main>
 </body>
