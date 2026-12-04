@@ -64,7 +64,7 @@ assert.equal(thrown.state.z,0.3);
 assert.equal(thrown.state.peakHeight,0);
 assert.equal(thrown.setMagnet(false,[0.4,0,0.3],{x:0,z:3}),'released');
 assert.equal(thrown.state.magnet,false);
-assert.ok(thrown.state.vz>3);
+assert.equal(thrown.state.vz,3);
 thrown.step(0.05,null);
 assert.ok(thrown.state.z>0.3);
 
@@ -76,8 +76,10 @@ function releaseSpeed(gripperSpeed) {
 }
 assert.ok(releaseSpeed(5)<releaseSpeed(8));
 assert.ok(releaseSpeed(8)<releaseSpeed(20));
-assert.ok(releaseSpeed(20)>7);
-assert.ok(releaseSpeed(20)<11);
+assert.equal(releaseSpeed(20),20);
+assert.equal(releaseSpeed(35),35);
+assert.equal(releaseSpeed(Infinity),0);
+assert.equal(releaseSpeed(301),0);
 
 const pressed=createBallPhysics({x:0});
 assert.equal(pressed.setMagnet(true,tcp),'held');

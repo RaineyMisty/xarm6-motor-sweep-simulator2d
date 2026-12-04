@@ -109,6 +109,7 @@
   });
   let currentGeometry;
   const ball=window.BallPhysics.createBallPhysics();
+  const throwVelocity=window.ThrowVelocity.createThrowVelocitySampler();
   const heightRecord=window.HeightRecord.createHeightRecord();
   const ballHeight=document.getElementById('ballHeight');
   const ballPeak=document.getElementById('ballPeak');
@@ -116,7 +117,14 @@
   const ballRecord=document.getElementById('ballRecord');
   let gripperVelocity={x:0,z:0};
   function setGridMagnet(pressed) {
-    const result=ball.setMagnet(pressed,currentGeometry?.sites.link_tcp,gripperVelocity);
+    const wasHeld=ball.state.held;
+    const velocity=pressed ? gripperVelocity : throwVelocity.velocity(performance.now());
+    const result=ball.setMagnet(pressed,currentGeometry?.sites.link_tcp,velocity);
+    if (!pressed) throwVelocity.reset();
+    else if (!wasHeld && ball.state.held) {
+      throwVelocity.reset();
+      throwVelocity.push(performance.now(),ball.state.x,ball.state.z);
+    }
     ballStatus.textContent=pressed ?
       (result==='held' ? 'HELD · RELEASE GRID TO THROW' : 'MAGNET ON · MOVE TCP NEAR BALL') :
       'HOLD GRID · MAGNET';
@@ -518,12 +526,15 @@
     if (lastBallFrame!==null) {
       const rawDt=Math.max(0,(time-lastBallFrame)/1000);
       const dt=Math.min(rawDt,0.05);
-      gripperVelocity=tcp && lastTcp && rawDt>0 ? {
-        x:Math.max(-30,Math.min(30,(tcp[0]-lastTcp[0])/rawDt)),
-        z:Math.max(-30,Math.min(30,(tcp[2]-lastTcp[1])/rawDt))
-      } : {x:0,z:0};
+      const dx=tcp && lastTcp && rawDt>0 ? (tcp[0]-lastTcp[0])/rawDt : 0;
+      const dz=tcp && lastTcp && rawDt>0 ? (tcp[2]-lastTcp[1])/rawDt : 0;
+      gripperVelocity=Number.isFinite(dx) && Number.isFinite(dz) && Math.hypot(dx,dz)<=300 ?
+        {x:dx,z:dz} : {x:0,z:0};
       const wasHeld=ball.state.held;
       ball.step(dt,tcp,gripperVelocity);
+      if (!wasHeld && ball.state.held) throwVelocity.reset();
+      if (ball.state.held) throwVelocity.push(time,ball.state.x,ball.state.z);
+      else if (wasHeld) throwVelocity.reset();
       if (wasHeld && !ball.state.held)
         ballStatus.textContent='MAGNET ON · MOVE TCP ABOVE FLOOR';
     }

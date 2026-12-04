@@ -13,11 +13,8 @@
     const magnetRange=options.magnetRange??0.14;
     const attachRange=options.attachRange??0.075;
     const floorBreakDepth=options.floorBreakDepth??0.08;
-    const maxThrowSpeed=options.maxThrowSpeed??11;
-    const throwTransfer=options.throwTransfer??1.2;
     if (!(radius>0) || !(minX+2*radius<maxX) ||
-        !(attachRange>0 && attachRange<magnetRange) || !(floorBreakDepth>=0) ||
-        !(maxThrowSpeed>0) || !(throwTransfer>0))
+        !(attachRange>0 && attachRange<magnetRange) || !(floorBreakDepth>=0))
       throw new RangeError('Invalid ball physics dimensions');
 
     const state={
@@ -58,14 +55,16 @@
       state.vx=velocity?.x??0;
       state.vz=velocity?.z??0;
     }
-    function throwComponent(speed) {
-      return maxThrowSpeed*Math.tanh(throwTransfer*(Number.isFinite(speed)?speed:0)/maxThrowSpeed);
+    function validVelocity(velocity) {
+      const x=velocity?.x,z=velocity?.z;
+      return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x,z)<=300 ? {x,z} : {x:0,z:0};
     }
     function setMagnet(active,tcp,velocity={x:0,z:0}) {
       if (!active) {
         if (state.held) {
-          state.vx=throwComponent(velocity.x);
-          state.vz=throwComponent(velocity.z);
+          const release=validVelocity(velocity);
+          state.vx=release.x;
+          state.vz=release.z;
         }
         state.held=false;
         state.magnet=false;
@@ -88,7 +87,7 @@
         if (state.held && target && tcp[2]<-floorBreakDepth) {
           state.held=false;
           state.z=groundHeight(state.x)+radius;
-          state.vx=clamp(velocity.x??0,-7,7);
+          state.vx=validVelocity(velocity).x;
           state.vz=0;
         }
         if (state.held && target) {
