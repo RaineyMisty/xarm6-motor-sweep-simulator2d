@@ -6,7 +6,7 @@ const path = require('path');
 
 const defaultXml = 'C:\\Users\\tingx\\.feagi\\my_experiments\\xarm6_no_bun\\model\\xarm6_gripper.xml';
 const xmlPath = path.resolve(process.argv[2] || defaultXml);
-const outPath = path.resolve(__dirname, 'model_data.js');
+const outPath = path.resolve(__dirname, '..', 'data', 'model_data.js');
 const xml = fs.readFileSync(xmlPath, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 
 function attrs(tag) {

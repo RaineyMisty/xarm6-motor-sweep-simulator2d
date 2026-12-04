@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {createJointAnimator}=require('./motion_interpolation');
+const {createJointAnimator}=require('../src/motion_interpolation');
 let time=0,nextId=1;
 const queued=new Map(),frames=[];
 const animator=createJointAnimator(angles=>frames.push({...angles}),{

@@ -1,8 +1,8 @@
 const assert=require('node:assert/strict');
-const simulator=require('./simulator').createSimulator(require('./model_data'));
-const collision=require('./self_collision');
-const data=require('./collision_data');
-const grid=require('./grid_analysis').createGridAnalysis(simulator,collision,data);
+const simulator=require('../src/simulator').createSimulator(require('../data/model_data'));
+const collision=require('../src/self_collision');
+const data=require('../data/collision_data');
+const grid=require('../src/grid_analysis').createGridAnalysis(simulator,collision,data);
 
 for(const j5 of [null,15]) {
   const metrics=grid.forJ5(j5);

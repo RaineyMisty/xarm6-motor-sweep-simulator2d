@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const model = require('./model_data');
-const sim = require('./simulator').createSimulator(model);
+const model = require('../data/model_data');
+const sim = require('../src/simulator').createSimulator(model);
 
 assert.equal(sim.count, 20);
 assert.equal(sim.pointNumber(0, 19), 20);

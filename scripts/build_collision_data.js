@@ -28,7 +28,7 @@ for(const match of xml.matchAll(/<mesh\b[^>]*\/>/g)) {
 }
 for(const name of ['base','link1','link2','link3','link4','link5','link6'])
   if(!hulls[name]) throw new Error(`Missing collision mesh for ${name}`);
-const output=path.join(__dirname,'collision_data.js');
+const output=path.join(__dirname,'..','data','collision_data.js');
 const data={source:xmlPath,hulls};
 fs.writeFileSync(output,
   '(function(root,data){if(typeof module==="object"&&module.exports)module.exports=data;else root.COLLISION_DATA=data;})(globalThis,'+

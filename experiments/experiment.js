@@ -1,6 +1,6 @@
-// Copy this file for a new experiment. Run: node experiment.js [J5 level]
-const model = require('./model_data');
-const {createSimulator} = require('./simulator');
+// Copy this file for a new experiment. Run: node experiments/experiment.js [J5 level]
+const model = require('../data/model_data');
+const {createSimulator} = require('../src/simulator');
 
 const sim = createSimulator(model);
 const j5 = process.argv[2] === undefined ? 15 : Number(process.argv[2]);

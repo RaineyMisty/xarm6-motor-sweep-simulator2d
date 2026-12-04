@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const model = window.MODEL_DATA;
-  if (!model) throw new Error('model_data.js 未加载。请先运行 node build_model_data.js');
+  if (!model) throw new Error('data/model_data.js 未加载。请先运行 node scripts/build_model_data.js');
 
   const simulator = window.XArmSimulator.createSimulator(model);
   const count = simulator.count;

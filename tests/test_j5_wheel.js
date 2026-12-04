@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {attachWheelSelection}=require('./j5_wheel');
+const {attachWheelSelection}=require('../src/j5_wheel');
 const elements=Array.from({length:3},()=>({
   listeners:new Map(),
   addEventListener(name,fn){this.listeners.set(name,fn);},

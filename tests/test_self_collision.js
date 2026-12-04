@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {findContacts}=require('./self_collision');
+const {findContacts}=require('../src/self_collision');
 const names=['base','link1','link2','link3','link4','link5','link6'];
 const cube=[];
 for(const x of [-0.1,0.1])
@@ -14,8 +14,8 @@ assert.deepEqual(findContacts(parts([0,5,0.15,15,20,25,30]),data),
 assert.deepEqual(findContacts(parts([0,0.15,10,15,20,25,30]),data),[]);
 assert.deepEqual(findContacts(parts([0,5,10,15,20,25,30]),data),[]);
 
-const model=require('./model_data');
-const sim=require('./simulator').createSimulator(model);
-const collision=require('./collision_data');
+const model=require('../data/model_data');
+const sim=require('../src/simulator').createSimulator(model);
+const collision=require('../data/collision_data');
 assert.ok(Array.isArray(findContacts(sim.poseRadians().parts,collision)));
 console.log('Convex collision mesh narrow phase OK');

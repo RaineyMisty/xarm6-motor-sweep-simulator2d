@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {createTrajectory}=require('./trajectory');
+const {createTrajectory}=require('../src/trajectory');
 
 const trail=createTrajectory({minDistance:0.001});
 const at=x=>[x,0,0.2];

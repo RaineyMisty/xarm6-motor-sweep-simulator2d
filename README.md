@@ -4,11 +4,21 @@
 
 Double-click `index.html` to use the tool offline. The left column shows the robot arm, the middle column contains a 20×20 J2/J3 grid without point numbers and the J5 levels, and the right column lets you select and inspect action paths. J1, J4, and J6 stay at 0°.
 
-The program divides the joint ranges from `xarm6_gripper.xml` into 20 levels per joint. It computes forward kinematics from the MJCF hierarchy, joint positions, and joint axes. The arm and gripper outline support points in `model_data.js` come from the original STL meshes, so their lengths and widths come from the model rather than hand-drawn proportions. The left view projects onto the world X–Z plane and shows the J5 joint center, the TCP, and the approximate lowest height of moving parts.
+The program divides the joint ranges from `xarm6_gripper.xml` into 20 levels per joint. It computes forward kinematics from the MJCF hierarchy, joint positions, and joint axes. The arm and gripper outline support points in `data/model_data.js` come from the original STL meshes, so their lengths and widths come from the model rather than hand-drawn proportions. The left view projects onto the world X–Z plane and shows the J5 joint center, the TCP, and the approximate lowest height of moving parts.
 
-The initial view shows the MuJoCo model's zero-angle pose (the XML specifies no initial keyframe or joint qpos). This pose does not correspond to any of the 20 grid levels, so neither the J2/J3 grid nor the J5 column has a selection outline at startup. Clicking the grid changes only J2/J3; clicking J5 changes only J5. Unselected joints remain at zero angle. Scrolling over the arm view, grid, or J5 column adjusts J5 one level at a time: scroll up toward the top of the list and down toward the bottom. The first scroll starts from the J5 level closest to zero angle. Scrolling over the mapping table on the right still changes its page. When the target pose changes, `motion_interpolation.js` inserts animation frames between the current displayed angles and the target angles. Rapid, continuous dragging redirects smoothly from the current animated pose; the initial zero pose appears immediately. Interpolation is for visualization only: it does not model real motor speed or dynamic collisions at intermediate poses. A black outline alone marks the current selection. J5 levels map to physical angles in reverse order: level 19 is about -97°, and level 0 is about 180°.
+The initial view shows the MuJoCo model's zero-angle pose (the XML specifies no initial keyframe or joint qpos). This pose does not correspond to any of the 20 grid levels, so neither the J2/J3 grid nor the J5 column has a selection outline at startup. Clicking the grid changes only J2/J3; clicking J5 changes only J5. Unselected joints remain at zero angle. Scrolling over the arm view, grid, or J5 column adjusts J5 one level at a time: scroll up toward the top of the list and down toward the bottom. The first scroll starts from the J5 level closest to zero angle. Scrolling over the mapping table on the right still changes its page. When the target pose changes, `src/motion_interpolation.js` inserts animation frames between the current displayed angles and the target angles. Rapid, continuous dragging redirects smoothly from the current animated pose; the initial zero pose appears immediately. Interpolation is for visualization only: it does not model real motor speed or dynamic collisions at intermediate poses. A black outline alone marks the current selection. J5 levels map to physical angles in reverse order: level 19 is about -97°, and level 0 is about 180°.
 
 Once “Show trajectory” below the grid is enabled, red dots above the arm drawing record the gripper TCP position in the X–Z plane on every frame. Dot spacing reflects the apparent motion speed. “Hide trajectory” hides it and pauses recording; enabling it again starts a new segment from the current pose. “Clear trajectory” removes the saved path and, if recording is enabled, starts again from the current pose.
+
+## Project Layout
+
+- `index.html`: Offline page entry point.
+- `src/`: Page interaction, kinematics, and grid analysis code.
+- `data/`: Geometry and collision data generated from the model.
+- `actions/`: Separate action preset files.
+- `experiments/`: Copyable Node experiment example.
+- `scripts/`: Scripts that regenerate data from the MuJoCo model.
+- `tests/`: Node tests; `genomes/`: Saved genome files.
 
 ## Action Paths
 
@@ -18,7 +28,7 @@ The “Play animation” button on the right plays cells in action-file order fr
 
 The grid is recomputed for the current J5 angle; initially it uses J5 = 0 radians. Cells whose moving geometry has a lowest point at `Z ≤ 0` are red. Cells visited by the selected action are green and show action step numbers starting at 0. If an action revisits a cell, the cell shows its first step number and a hover reveals all step numbers. When an action cell touches the ground, it keeps its green fill and gains a red inner outline. A manually selected cell has only a black outline. This ground-contact check is an approximation of model geometry, not a MuJoCo dynamic collision result.
 
-Cells with a self-collision warning are filled red and overlaid with two red diagonals forming an `×`, distinguishing them from ground-contact-only red cells. Action step numbers and the current black outline remain visible. Grid calculations and caching are in `grid_analysis.js`; the specific self-collision check is in `self_collision.js` and is marked for later review. The current check reads the original model's `*_vhacd.obj` collision meshes, tests overlap between convex pieces, and skips adjacent links. It is not equivalent to MuJoCo contact solving. To revise the algorithm later, edit only the self-collision module. Hover over a cell to see the parts currently detected.
+Cells with a self-collision warning are filled red and overlaid with two red diagonals forming an `×`, distinguishing them from ground-contact-only red cells. Action step numbers and the current black outline remain visible. Grid calculations and caching are in `src/grid_analysis.js`; the specific self-collision check is in `src/self_collision.js` and is marked for later review. The current check reads the original model's `*_vhacd.obj` collision meshes, tests overlap between convex pieces, and skips adjacent links. It is not equivalent to MuJoCo contact solving. To revise the algorithm later, edit only the self-collision module. Hover over a cell to see the parts currently detected.
 
 `actions/action1.js` and `actions/action2.js` are independent explicit tables. A file's `[J3,J2]` entries are internal indices used for calculation. The right column displays and copies the middle grid's labels, obtained by converting each joint with `19 − internal index`. For example, `[4,10]` in a file appears as `J3=15,J2=9` on the grid. To change J5, use `[J3,J2,J5]` for a step; subsequent steps keep the most recently specified J5 level. J5 numbers are not reversed. Action 2 explicitly sets J5 = 10 at step 0. To add an action, create a file of the same structure under `actions` and add its `script` tag to `index.html`. The dropdown is generated automatically from the loaded action files.
 
@@ -28,30 +38,30 @@ Action 2 is an explicit path assembled piece by piece in the specified order. It
 
 ## Quick Experiment Interface
 
-`simulator.js` is a standalone calculation module. The browser page and Node scripts share the same level mapping and forward kinematics. Copy `experiment.js` to write a new experiment, then run `node experiment.js 15`. You do not need to start the web page or install dependencies.
+`src/simulator.js` is a standalone calculation module. The browser page and Node scripts share the same level mapping and forward kinematics. Copy `experiments/experiment.js` to write a new experiment, then run `node experiments/experiment.js 15`. You do not need to start the web page or install dependencies.
 
 ```js
-const model = require('./model_data');
-const sim = require('./simulator').createSimulator(model);
+const model = require('./data/model_data');
+const sim = require('./src/simulator').createSimulator(model);
 const one = sim.pose({j2: 10, j3: 10, j5: 15}, {includeParts: false});
 const home = sim.poseRadians(); // Initial MuJoCo zero-angle pose
 const byPoint = sim.fromPoint(211, 15, {includeParts: false});
 const rows = sim.sweep(15); // 400 points, ordered by point number 1–400
 ```
 
-The `j2` and `j3` arguments are internal selector indices (0–19); `displayedLevels` contains the levels shown on the page. Their orders are reversed. The `j5` argument matches the displayed number, but its mapping to physical angle is reversed. Each result contains `point`, `levels`, `displayedLevels`, `radians`, `joints`, `sites`, `j5Height`, `tcpHeight`, and `minMovingZ`. Lengths and heights are in meters; angles are in radians. `pose` includes drawing `parts` by default; batch `sweep` omits them automatically. Point numbers match the height map: the top-left cell is 20 and the top-right cell is 1. Run `node test_simulator.js` to check the mapping and interface.
+The `j2` and `j3` arguments are internal selector indices (0–19); `displayedLevels` contains the levels shown on the page. Their orders are reversed. The `j5` argument matches the displayed number, but its mapping to physical angle is reversed. Each result contains `point`, `levels`, `displayedLevels`, `radians`, `joints`, `sites`, `j5Height`, `tcpHeight`, and `minMovingZ`. Lengths and heights are in meters; angles are in radians. `pose` includes drawing `parts` by default; batch `sweep` omits them automatically. Point numbers match the height map: the top-left cell is 20 and the top-right cell is 1. Run `node tests/test_simulator.js` to check the mapping and interface.
 
 ## Updating the Model
 
 If the MuJoCo model or STL meshes change, run the following commands in this folder:
 
 ```powershell
-node .\build_model_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
-node .\build_collision_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
+node .\scripts\build_model_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
+node .\scripts\build_collision_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
 ```
 
-These commands regenerate `model_data.js` and `collision_data.js`. Refresh the page to see the updated geometry and collision data. Node.js is required for regeneration; ordinary use in the browser needs no dependency installation or running server.
+These commands regenerate `data/model_data.js` and `data/collision_data.js`. Refresh the page to see the updated geometry and collision data. Node.js is required for regeneration; ordinary use in the browser needs no dependency installation or running server.
 
 ## Scope
 
-This is an instantaneous geometric forward-kinematics preview. The support points in `model_data.js` approximate the STL outlines. Lowest-point and self-collision markings are static geometry warnings, not complete MuJoCo contact detection. The page also does not simulate gravity, actuator torque, controller tracking, trajectory continuity, or physical contact. The original height map records J5 height after actual MuJoCo execution. If its values differ from this preview, check whether the controller reached its target, encountered a collision, or settled into a different configuration. Do not use this preview alone to declare a green region executable.
+This is an instantaneous geometric forward-kinematics preview. The support points in `data/model_data.js` approximate the STL outlines. Lowest-point and self-collision markings are static geometry warnings, not complete MuJoCo contact detection. The page also does not simulate gravity, actuator torque, controller tracking, trajectory continuity, or physical contact. The original height map records J5 height after actual MuJoCo execution. If its values differ from this preview, check whether the controller reached its target, encountered a collision, or settled into a different configuration. Do not use this preview alone to declare a green region executable.

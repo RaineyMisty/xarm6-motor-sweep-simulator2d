@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const {attachDragSelection} = require('./grid_interaction');
+const {attachDragSelection} = require('../src/grid_interaction');
 
 const cells = [0, 1].map(j3 => ({
   dataset: {j2:'4', j3:String(j3)},
