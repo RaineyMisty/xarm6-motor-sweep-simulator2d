@@ -19,7 +19,8 @@
   }
 
   function attachDragSelection(matrix, onSelect,
-      elementAtPoint = (x, y) => document.elementFromPoint(x, y), onDrag=null) {
+      elementAtPoint = (x, y) => document.elementFromPoint(x, y),
+      onDrag=null,onHoldChange=null) {
     let activePointer = null;
     let lastCell = null;
     let startX=0,startY=0,dragging=false;
@@ -44,6 +45,7 @@
       activePointer = null;
       lastCell = null;
       dragging=false;
+      onHoldChange?.(false,event);
       if (matrix.hasPointerCapture?.(event.pointerId))
         matrix.releasePointerCapture(event.pointerId);
     }
@@ -56,6 +58,7 @@
       startX=event.clientX;startY=event.clientY;
       dragging=!cellAt(event);
       matrix.setPointerCapture(event.pointerId);
+      onHoldChange?.(true,event);
       if (dragging) onDrag(event);
       else selectAt(event);
     }
@@ -79,6 +82,7 @@
         activePointer = null;
         lastCell = null;
         dragging=false;
+        onHoldChange?.(false,event);
       }
     }
 

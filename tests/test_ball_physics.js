@@ -40,8 +40,8 @@ assert.ok(sky.state.z>1.5);
 const tcp=[0,0,0.035];
 const near=createBallPhysics({x:0.09});
 const far=createBallPhysics({x:0.13});
-assert.equal(near.toggleMagnet(tcp),'attracting');
-assert.equal(far.toggleMagnet(tcp),'attracting');
+assert.equal(near.setMagnet(true,tcp),'attracting');
+assert.equal(far.setMagnet(true,tcp),'attracting');
 for(let i=0;i<30;i++) {
   near.step(1/60,tcp);
   far.step(1/60,tcp);
@@ -49,22 +49,29 @@ for(let i=0;i<30;i++) {
 assert.equal(near.state.held,true);
 assert.equal(far.state.held,false);
 assert.ok(far.state.x>0.12);
-assert.equal(createBallPhysics({x:0.15}).toggleMagnet(tcp),'out-of-range');
+const distant=createBallPhysics({x:0.4});
+assert.equal(distant.setMagnet(true,tcp),'attracting');
+assert.equal(distant.state.magnet,true);
+distant.step(0.05,tcp);
+assert.equal(distant.state.held,false);
+distant.step(0.05,[0.35,0,0.035]);
+assert.equal(distant.state.held,true);
 
 const thrown=createBallPhysics({x:0.4});
-assert.equal(thrown.toggleMagnet([0.4,0,0.035]),'held');
+assert.equal(thrown.setMagnet(true,[0.4,0,0.035]),'held');
 thrown.step(0.02,[0.4,0,0.3],{x:0,z:3});
 assert.equal(thrown.state.z,0.3);
 assert.equal(thrown.state.peakHeight,0);
-assert.equal(thrown.toggleMagnet([0.4,0,0.3],{x:0,z:3}),'released');
+assert.equal(thrown.setMagnet(false,[0.4,0,0.3],{x:0,z:3}),'released');
+assert.equal(thrown.state.magnet,false);
 assert.ok(thrown.state.vz>3);
 thrown.step(0.05,null);
 assert.ok(thrown.state.z>0.3);
 
 function releaseSpeed(gripperSpeed) {
   const ball=createBallPhysics({x:0});
-  ball.toggleMagnet([0,0,0.035]);
-  ball.toggleMagnet([0,0,0.035],{x:0,z:gripperSpeed});
+  ball.setMagnet(true,[0,0,0.035]);
+  ball.setMagnet(false,[0,0,0.035],{x:0,z:gripperSpeed});
   return ball.state.vz;
 }
 assert.ok(releaseSpeed(5)<releaseSpeed(8));
@@ -73,13 +80,16 @@ assert.ok(releaseSpeed(20)>7);
 assert.ok(releaseSpeed(20)<11);
 
 const pressed=createBallPhysics({x:0});
-assert.equal(pressed.toggleMagnet(tcp),'held');
+assert.equal(pressed.setMagnet(true,tcp),'held');
 pressed.step(0.02,[0,0,-0.06]);
 assert.equal(pressed.state.held,true);
 pressed.step(0.02,[0,0,-0.1]);
 assert.equal(pressed.state.held,false);
-assert.equal(pressed.state.magnet,false);
+assert.equal(pressed.state.magnet,true);
 assert.equal(pressed.state.z,pressed.state.radius);
+pressed.step(0.02,[0,0,0.035]);
+assert.equal(pressed.state.held,true);
+pressed.setMagnet(false,[0,0,0.035]);
+assert.equal(pressed.state.magnet,false);
 
-assert.equal(createBallPhysics().toggleMagnet([-0.4,0,0.035]),'out-of-range');
 console.log('Ball floor, wall, magnet, and throw physics OK');

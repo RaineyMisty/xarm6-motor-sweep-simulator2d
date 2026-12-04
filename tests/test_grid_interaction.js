@@ -56,13 +56,14 @@ fire('pointerup',1,0,0,'touch',8);
 assert.equal(captured,null);
 assert.deepEqual(selected,[[4,0],[4,1],[4,0],[4,0],[4,1]]);
 
-const surfaceHandlers=new Map(),taps=[],drags=[];
+const surfaceHandlers=new Map(),taps=[],drags=[],holds=[];
 const surface={...matrix,
   getBoundingClientRect:()=>({left:0,right:20,top:0,bottom:20}),
   addEventListener:(name,fn)=>surfaceHandlers.set(name,fn),
   removeEventListener:name=>surfaceHandlers.delete(name)};
 attachDragSelection(surface,(j2,j3)=>taps.push([j2,j3]),
-  x=>x===0 ? cells[0] : null,event=>drags.push([event.type,event.clientX]));
+  x=>x===0 ? cells[0] : null,event=>drags.push([event.type,event.clientX]),
+  (active,event)=>holds.push([active,event.type]));
 function surfaceFire(type,x,pointerType='touch') {
   surfaceHandlers.get(type)({type,pointerId:9,pointerType,button:0,buttons:1,
     clientX:x,clientY:0,isPrimary:true,preventDefault:()=>{}});
@@ -73,6 +74,9 @@ surfaceFire('pointermove',15);
 surfaceFire('pointerup',15);
 assert.deepEqual(taps,[[4,0]]);
 assert.deepEqual(drags,[['pointermove',8],['pointermove',15],['pointerup',15]]);
+assert.deepEqual(holds,[[true,'pointerdown'],[false,'pointerup']]);
 surfaceFire('pointerdown',5);
 assert.deepEqual(drags.at(-1),['pointerdown',5]);
+surfaceFire('pointercancel',5);
+assert.deepEqual(holds.at(-1),[false,'pointercancel']);
 console.log('Grid drag selection OK');

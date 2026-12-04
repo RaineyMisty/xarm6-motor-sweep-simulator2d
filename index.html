@@ -132,8 +132,6 @@
       .ball-status {display:none!important}
       .ball-record {top:62px;left:6px;font-size:9px;padding:3px 5px}
       .mobile-only {display:inline-flex}
-      .mobile-magnet {position:absolute;right:6px;bottom:6px;min-width:62px;height:32px;padding:0 6px;background:#f3ce63;border:1px solid #a97713;color:#4b3612;font-size:10px;font-weight:700;align-items:center;justify-content:center}
-      .mobile-magnet[aria-pressed="true"] {background:#d99b13}
       .pickers {flex:1;align-items:center;justify-content:center;padding:2px 0;gap:3px}
       .matrix-title,.j5-title {height:15px}
       .row-label,.col-labels,.cell,.j5-cell {font-size:8px}
@@ -188,10 +186,9 @@
           <span>BALL HEIGHT</span>
           <strong id="ballHeight">0 mm</strong>
           <small id="ballPeak">BEST 0 mm</small>
-          <small class="ball-status" id="ballStatus">RIGHT CLICK VIEW / GRID · MAGNET</small>
+          <small class="ball-status" id="ballStatus">HOLD GRID · MAGNET</small>
         </div>
         <div class="ball-record" id="ballRecord" hidden>NEW HEIGHT!</div>
-        <button type="button" class="mobile-only mobile-magnet" id="magnetToggle" aria-pressed="false" aria-label="Toggle ball magnet">Magnet</button>
       </div>
     </section>
     <section class="panel controls">

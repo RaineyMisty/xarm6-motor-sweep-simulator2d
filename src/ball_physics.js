@@ -61,8 +61,8 @@
     function throwComponent(speed) {
       return maxThrowSpeed*Math.tanh(throwTransfer*(Number.isFinite(speed)?speed:0)/maxThrowSpeed);
     }
-    function toggleMagnet(tcp,velocity={x:0,z:0}) {
-      if (state.held || state.magnet) {
+    function setMagnet(active,tcp,velocity={x:0,z:0}) {
+      if (!active) {
         if (state.held) {
           state.vx=throwComponent(velocity.x);
           state.vz=throwComponent(velocity.z);
@@ -71,12 +71,10 @@
         state.magnet=false;
         return 'released';
       }
-      const target=targetPoint(tcp);
-      if (!target || tcp[2]<-floorBreakDepth ||
-          Math.hypot(target.x-state.x,target.z-state.z)>magnetRange)
-        return 'out-of-range';
       state.magnet=true;
-      if (Math.hypot(target.x-state.x,target.z-state.z)<=attachRange)
+      const target=targetPoint(tcp);
+      if (!state.held && target && tcp[2]>=-floorBreakDepth &&
+          Math.hypot(target.x-state.x,target.z-state.z)<=attachRange)
         attach(target,velocity);
       return state.held ? 'held' : 'attracting';
     }
@@ -89,7 +87,6 @@
       for (let i=0;i<count;i++) {
         if (state.held && target && tcp[2]<-floorBreakDepth) {
           state.held=false;
-          state.magnet=false;
           state.z=groundHeight(state.x)+radius;
           state.vx=clamp(velocity.x??0,-7,7);
           state.vz=0;
@@ -98,8 +95,8 @@
           attach(target,velocity);
           continue;
         }
-        if (state.held && !target) {state.held=false;state.magnet=false;}
-        if (state.magnet && target) {
+        if (state.held && !target) state.held=false;
+        if (state.magnet && target && tcp[2]>=-floorBreakDepth) {
           const dx=target.x-state.x,dz=target.z-state.z;
           const distance=Math.hypot(dx,dz);
           if (distance<=attachRange) {
@@ -142,7 +139,7 @@
         state.peakHeight=Math.max(state.peakHeight,state.z-radius);
       return state;
     }
-    return {state,step,toggleMagnet,setBounds,groundHeight,magnetRange,
+    return {state,step,setMagnet,setBounds,groundHeight,magnetRange,
       get minX() {return minX;},get maxX() {return maxX;}};
   }
   return {createBallPhysics};

@@ -80,7 +80,8 @@
     }
     matrix.append(line);
   }
-  window.GridInteraction.attachDragSelection(matrix,selectGridPose,undefined,dragGridPose);
+  window.GridInteraction.attachDragSelection(
+    matrix,selectGridPose,undefined,dragGridPose,setGridMagnet);
 
   const j5List = document.getElementById('j5List');
   const j5Buttons = [];
@@ -113,23 +114,16 @@
   const ballPeak=document.getElementById('ballPeak');
   const ballStatus=document.getElementById('ballStatus');
   const ballRecord=document.getElementById('ballRecord');
-  const magnetToggle=document.getElementById('magnetToggle');
   let gripperVelocity={x:0,z:0};
-  function toggleBallMagnet(event) {
-    event.preventDefault();
-    if (event.type==='contextmenu' && event.pointerType==='touch') return;
-    const result=ball.toggleMagnet(currentGeometry?.sites.link_tcp,gripperVelocity);
-    ballStatus.textContent={
-      'out-of-range':'MOVE TCP CLOSER',
-      attracting:'MAGNET ON · RIGHT CLICK TO DROP',
-      held:'HELD · RIGHT CLICK TO THROW',
-      released:'RELEASED · RIGHT CLICK TO PICK UP'
-    }[result];
+  function setGridMagnet(pressed) {
+    const result=ball.setMagnet(pressed,currentGeometry?.sites.link_tcp,gripperVelocity);
+    ballStatus.textContent=pressed ?
+      (result==='held' ? 'HELD · RELEASE GRID TO THROW' : 'MAGNET ON · MOVE TCP NEAR BALL') :
+      'HOLD GRID · MAGNET';
     draw();
   }
   for (const area of [canvas,matrix,j5List])
-    area.addEventListener('contextmenu',toggleBallMagnet);
-  magnetToggle.addEventListener('click',toggleBallMagnet);
+    area.addEventListener('contextmenu',event=>event.preventDefault());
   const trajectory=window.Trajectory.createTrajectory();
   const trajectoryToggle=document.getElementById('trajectoryToggle');
   document.getElementById('trajectoryClear').addEventListener('click',()=>{
@@ -237,7 +231,9 @@
     const sphere=ball.state;
     const center=project([sphere.x,0,sphere.z]);
     const radius=Math.max(5,sphere.radius*scale);
-    if (sphere.magnet && !sphere.held && currentGeometry.sites.link_tcp) {
+    if (sphere.magnet && !sphere.held && currentGeometry.sites.link_tcp &&
+        Math.hypot(sphere.x-currentGeometry.sites.link_tcp[0],
+          sphere.z-Math.max(sphere.radius,currentGeometry.sites.link_tcp[2]))<ball.magnetRange) {
       const tcp=currentGeometry.sites.link_tcp;
       const target=project([tcp[0],0,Math.max(sphere.radius,tcp[2])]);
       ctx.beginPath();ctx.moveTo(center.x,center.y);ctx.lineTo(target.x,target.y);
@@ -529,14 +525,12 @@
       const wasHeld=ball.state.held;
       ball.step(dt,tcp,gripperVelocity);
       if (wasHeld && !ball.state.held)
-        ballStatus.textContent='FLOOR BROKE MAGNET · RIGHT CLICK TO PICK UP';
+        ballStatus.textContent='MAGNET ON · MOVE TCP ABOVE FLOOR';
     }
     lastBallFrame=time;
     lastTcp=tcp ? [tcp[0],tcp[2]] : null;
     if (ball.state.held && ballStatus.textContent.startsWith('MAGNET'))
-      ballStatus.textContent='HELD · RIGHT CLICK TO THROW';
-    magnetToggle.setAttribute('aria-pressed',String(ball.state.magnet));
-    magnetToggle.textContent=ball.state.magnet ? 'Release' : 'Magnet';
+      ballStatus.textContent='HELD · RELEASE GRID TO THROW';
     const record=heightRecord.update(time,ball.state);
     ballHeight.textContent=`${record.currentMm} mm`;
     ballPeak.textContent=`BEST ${record.bestMm} mm`;
