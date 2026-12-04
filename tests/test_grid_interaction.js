@@ -1,5 +1,12 @@
 const assert = require('node:assert/strict');
-const {attachDragSelection} = require('../src/grid_interaction');
+const {attachDragSelection,pointerToLevels} = require('../src/grid_interaction');
+
+const first={left:100,right:110,top:200,bottom:210};
+const last={left:290,right:300,top:390,bottom:400};
+assert.deepEqual(pointerToLevels(105,205,first,last,20),{j2:0,j3:19});
+assert.deepEqual(pointerToLevels(295,395,first,last,20),{j2:19,j3:0});
+assert.deepEqual(pointerToLevels(200,300,first,last,20),{j2:9.5,j3:9.5});
+assert.deepEqual(pointerToLevels(0,500,first,last,20),{j2:19,j3:19});
 
 const cells = [0, 1].map(j3 => ({
   dataset: {j2:'4', j3:String(j3)},
@@ -48,4 +55,24 @@ fire('pointermove',1,0,0,'touch',8);
 fire('pointerup',1,0,0,'touch',8);
 assert.equal(captured,null);
 assert.deepEqual(selected,[[4,0],[4,1],[4,0],[4,0],[4,1]]);
+
+const surfaceHandlers=new Map(),taps=[],drags=[];
+const surface={...matrix,
+  getBoundingClientRect:()=>({left:0,right:20,top:0,bottom:20}),
+  addEventListener:(name,fn)=>surfaceHandlers.set(name,fn),
+  removeEventListener:name=>surfaceHandlers.delete(name)};
+attachDragSelection(surface,(j2,j3)=>taps.push([j2,j3]),
+  x=>x===0 ? cells[0] : null,event=>drags.push([event.type,event.clientX]));
+function surfaceFire(type,x,pointerType='touch') {
+  surfaceHandlers.get(type)({type,pointerId:9,pointerType,button:0,buttons:1,
+    clientX:x,clientY:0,isPrimary:true,preventDefault:()=>{}});
+}
+surfaceFire('pointerdown',0);
+surfaceFire('pointermove',8);
+surfaceFire('pointermove',15);
+surfaceFire('pointerup',15);
+assert.deepEqual(taps,[[4,0]]);
+assert.deepEqual(drags,[['pointermove',8],['pointermove',15],['pointerup',15]]);
+surfaceFire('pointerdown',5);
+assert.deepEqual(drags.at(-1),['pointerdown',5]);
 console.log('Grid drag selection OK');

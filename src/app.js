@@ -5,17 +5,57 @@
 
   const simulator = window.XArmSimulator.createSimulator(model);
   const count = simulator.count;
-  const state = {j2: null, j3: null, j5: null};
+  const state = {j2: null, j3: null, j5: null, dragPose:null};
   const {shownLevel} = simulator;
   const mobilePortraitQuery=window.matchMedia('(max-width:700px) and (orientation:portrait)');
 
   const matrix = document.getElementById('matrix');
-  function selectGridPose(j2, j3) {
+  let pendingGridFrame=null,pendingGridDuration=140,lastDragSample=null;
+  function clearPendingGridFrame() {
+    if (pendingGridFrame!==null) cancelAnimationFrame(pendingGridFrame);
+    pendingGridFrame=null;
+  }
+  function selectGridPose(j2, j3, event) {
     if (playing) stopPlayback();
-    if (state.j2 === j2 && state.j3 === j3) return;
+    clearPendingGridFrame();
+    lastDragSample=event?.type==='pointerdown' ?
+      {pointerId:event.pointerId,time:event.timeStamp,j2,j3} : null;
+    if (state.j2 === j2 && state.j3 === j3 && state.dragPose===null) return;
+    state.dragPose=null;
     state.j2 = j2;
     state.j3 = j3;
     update();
+  }
+  function dragGridPose(event) {
+    const first=gridButtons[0].button.getBoundingClientRect();
+    const last=gridButtons.at(-1).button.getBoundingClientRect();
+    const pose=window.GridInteraction.pointerToLevels(
+      event.clientX,event.clientY,first,last,count);
+    let duration=event.type==='pointerup' ? pendingGridDuration : 140;
+    if (lastDragSample && lastDragSample.pointerId===event.pointerId) {
+      const elapsed=event.timeStamp-lastDragSample.time;
+      if (elapsed>0 && elapsed<160) {
+        const distance=Math.hypot(pose.j2-lastDragSample.j2,pose.j3-lastDragSample.j3);
+        if (distance>0.01)
+          duration=Math.max(28,140/(1+distance*1000/elapsed/35));
+      }
+    }
+    lastDragSample=event.type==='pointerup' ? null :
+      {pointerId:event.pointerId,time:event.timeStamp,...pose};
+    if (playing) stopPlayback();
+    state.dragPose=pose;
+    state.j2=Math.round(pose.j2);
+    state.j3=Math.round(pose.j3);
+    pendingGridDuration=duration;
+    if (event.type==='pointerup') {
+      clearPendingGridFrame();
+      update(duration);
+    } else if (pendingGridFrame===null) {
+      pendingGridFrame=requestAnimationFrame(()=>{
+        pendingGridFrame=null;
+        update(pendingGridDuration);
+      });
+    }
   }
   const labels = document.getElementById('colLabels');
   labels.innerHTML = '<span></span>' + Array.from({length:count}, (_, col) => `<span>${col}</span>`).join('');
@@ -40,7 +80,7 @@
     }
     matrix.append(line);
   }
-  window.GridInteraction.attachDragSelection(matrix, selectGridPose);
+  window.GridInteraction.attachDragSelection(matrix,selectGridPose,undefined,dragGridPose);
 
   const j5List = document.getElementById('j5List');
   const j5Buttons = [];
@@ -77,6 +117,7 @@
   let gripperVelocity={x:0,z:0};
   function toggleBallMagnet(event) {
     event.preventDefault();
+    if (event.type==='contextmenu' && event.pointerType==='touch') return;
     const result=ball.toggleMagnet(currentGeometry?.sites.link_tcp,gripperVelocity);
     ballStatus.textContent={
       'out-of-range':'MOVE TCP CLOSER',
@@ -254,9 +295,15 @@
       button.classList.toggle('selected',selected);
       button.setAttribute('aria-pressed',String(selected));
     }
+    function angleAtLevel(joint,level) {
+      if (level===null) return 0;
+      const lower=Math.floor(level),upper=Math.min(count-1,lower+1);
+      const start=simulator.levelAngle(joint,lower);
+      return start+(simulator.levelAngle(joint,upper)-start)*(level-lower);
+    }
     animator.setTarget({
-      joint2:state.j2===null ? 0 : simulator.levelAngle(2,state.j2),
-      joint3:state.j3===null ? 0 : simulator.levelAngle(3,state.j3),
+      joint2:angleAtLevel(2,state.dragPose?.j2??state.j2),
+      joint3:angleAtLevel(3,state.dragPose?.j3??state.j3),
       joint5:state.j5===null ? 0 : simulator.levelAngle(5,state.j5)
     },motionDuration);
   }
@@ -326,6 +373,8 @@
   function playNextStep() {
     if (!playing) return;
     if (activeStep+1>=mapping.length) {stopPlayback(true);return;}
+    clearPendingGridFrame();
+    state.dragPose=null;
     activeStep++;
     const [j3,j2,j5]=mapping[activeStep];
     state.j3=j3;
@@ -408,6 +457,8 @@
       line.append(from,arrow,to,j5);
       line.addEventListener('click',()=>{
         if (playing) stopPlayback();
+        clearPendingGridFrame();
+        state.dragPose=null;
         state.j3=step[0];
         state.j2=step[1];
         for (let cursor=index;cursor>=0;cursor--) {
@@ -472,8 +523,8 @@
       const rawDt=Math.max(0,(time-lastBallFrame)/1000);
       const dt=Math.min(rawDt,0.05);
       gripperVelocity=tcp && lastTcp && rawDt>0 ? {
-        x:Math.max(-7,Math.min(7,(tcp[0]-lastTcp[0])/rawDt)),
-        z:Math.max(-7,Math.min(7,(tcp[2]-lastTcp[1])/rawDt))
+        x:Math.max(-30,Math.min(30,(tcp[0]-lastTcp[0])/rawDt)),
+        z:Math.max(-30,Math.min(30,(tcp[2]-lastTcp[1])/rawDt))
       } : {x:0,z:0};
       const wasHeld=ball.state.held;
       ball.step(dt,tcp,gripperVelocity);

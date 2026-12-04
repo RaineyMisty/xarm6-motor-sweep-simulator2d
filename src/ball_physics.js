@@ -13,8 +13,11 @@
     const magnetRange=options.magnetRange??0.14;
     const attachRange=options.attachRange??0.075;
     const floorBreakDepth=options.floorBreakDepth??0.08;
+    const maxThrowSpeed=options.maxThrowSpeed??11;
+    const throwTransfer=options.throwTransfer??1.2;
     if (!(radius>0) || !(minX+2*radius<maxX) ||
-        !(attachRange>0 && attachRange<magnetRange) || !(floorBreakDepth>=0))
+        !(attachRange>0 && attachRange<magnetRange) || !(floorBreakDepth>=0) ||
+        !(maxThrowSpeed>0) || !(throwTransfer>0))
       throw new RangeError('Invalid ball physics dimensions');
 
     const state={
@@ -55,11 +58,14 @@
       state.vx=velocity?.x??0;
       state.vz=velocity?.z??0;
     }
+    function throwComponent(speed) {
+      return maxThrowSpeed*Math.tanh(throwTransfer*(Number.isFinite(speed)?speed:0)/maxThrowSpeed);
+    }
     function toggleMagnet(tcp,velocity={x:0,z:0}) {
       if (state.held || state.magnet) {
         if (state.held) {
-          state.vx=clamp((velocity.x??0)*1.15,-7,7);
-          state.vz=clamp((velocity.z??0)*1.15,-7,7);
+          state.vx=throwComponent(velocity.x);
+          state.vz=throwComponent(velocity.z);
         }
         state.held=false;
         state.magnet=false;

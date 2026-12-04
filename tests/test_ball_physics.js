@@ -61,6 +61,17 @@ assert.ok(thrown.state.vz>3);
 thrown.step(0.05,null);
 assert.ok(thrown.state.z>0.3);
 
+function releaseSpeed(gripperSpeed) {
+  const ball=createBallPhysics({x:0});
+  ball.toggleMagnet([0,0,0.035]);
+  ball.toggleMagnet([0,0,0.035],{x:0,z:gripperSpeed});
+  return ball.state.vz;
+}
+assert.ok(releaseSpeed(5)<releaseSpeed(8));
+assert.ok(releaseSpeed(8)<releaseSpeed(20));
+assert.ok(releaseSpeed(20)>7);
+assert.ok(releaseSpeed(20)<11);
+
 const pressed=createBallPhysics({x:0});
 assert.equal(pressed.toggleMagnet(tcp),'held');
 pressed.step(0.02,[0,0,-0.06]);
