@@ -207,7 +207,7 @@
   const select=document.getElementById('presetSelect');
   const preview=document.getElementById('mappingPreview');
   const pageLabel=document.getElementById('mappingPage');
-  const mappingPageSize=()=>Math.max(1,Math.floor((preview.clientHeight-44)/26));
+  const mappingRowHeight=28;
   const playbackToggle=document.getElementById('playbackToggle');
   const playbackStatus=document.getElementById('playbackStatus');
   const presets=new Map();
@@ -222,7 +222,7 @@
   }
   if (!presets.size) throw new Error('No action presets loaded');
   if (presets.has('action2')) select.value='action2';
-  let mapping=[], page=0, playing=false, playbackFrame=null, activeStep=-1;
+  let mapping=[], playing=false, playbackFrame=null, activeStep=-1;
   function stopPlayback(completed=false) {
     if (playbackFrame!==null) cancelAnimationFrame(playbackFrame);
     playbackFrame=null;
@@ -247,8 +247,6 @@
       joint3:simulator.levelAngle(3,j3),
       joint5:state.j5===null ? 0 : simulator.levelAngle(5,state.j5)
     };
-    const pageSize=mappingPageSize();
-    page=Math.floor(activeStep/pageSize);
     renderMapping();
     playbackStatus.textContent=`${activeStep+1} / ${mapping.length}`;
     function waitForPose() {
@@ -268,44 +266,54 @@
     playbackToggle.setAttribute('aria-pressed','true');
     playNextStep();
   });
+  function updateVisibleRange() {
+    if (!mapping.length) {pageLabel.textContent='0 STEPS';return;}
+    const first=Math.min(mapping.length-1,Math.floor(preview.scrollTop/mappingRowHeight));
+    const visibleRows=Math.max(1,Math.ceil((preview.clientHeight-54)/mappingRowHeight));
+    const last=Math.min(mapping.length-1,first+visibleRows-1);
+    pageLabel.textContent=`STEPS ${String(first).padStart(2,'0')}–${String(last).padStart(2,'0')} / ${mapping.length}`;
+  }
   function renderMapping() {
     if (!mapping.length) {
       preview.textContent='No steps in this action';
       pageLabel.textContent='0 STEPS';
       return;
     }
-    const pageSize=mappingPageSize();
-    const pages=Math.ceil(mapping.length/pageSize);
-    page=Math.min(Math.max(page,0),pages-1);
-    const start=page*pageSize;
+    const previousScroll=preview.scrollTop;
     preview.replaceChildren();
     const heading=document.createElement('div');
     heading.className='mapping-head';
-    heading.innerHTML='<span>COUNTER</span><span></span><span>J3 / J2</span>';
+    heading.innerHTML='<span class="mapping-title"><strong>SOURCE</strong><small>N · 0 · 0</small></span><span></span><span class="mapping-title"><strong>DEST<span class="mapping-long">INATION</span></strong><small>J3 · 0 · J2</small></span><span class="mapping-j5-title">J5</span>';
     preview.append(heading);
-    for (let index=start;index<Math.min(start+pageSize,mapping.length);index++) {
+    function triplet(values) {
+      const group=document.createElement('span');
+      group.className='mapping-triplet';
+      for (const value of values) {
+        const cell=document.createElement('span');
+        cell.className='mapping-value';
+        cell.textContent=String(value);
+        group.append(cell);
+      }
+      return group;
+    }
+    for (let index=0;index<mapping.length;index++) {
       const step=mapping[index];
       const line=document.createElement('button');
       line.type='button';
       line.className='mapping-row';
       line.classList.toggle('playing',index===activeStep);
       line.title=window.ActionMapping.formatStep(step,index);
-      const from=document.createElement('span');
-      from.className='mapping-from';
-      from.textContent=`${index} 0 0`;
+      line.setAttribute('aria-label',line.title);
+      const from=triplet([index,0,0]);
       const arrow=document.createElement('span');
       arrow.className='mapping-arrow';
-      arrow.textContent='→';
-      const to=document.createElement('span');
-      to.className='mapping-to';
-      to.textContent=`${shownLevel(step[0])} 0 ${shownLevel(step[1])}`;
-      line.append(from,arrow,to);
-      if (step.length===3) {
-        const j5=document.createElement('span');
-        j5.className='mapping-j5';
-        j5.textContent=`J5 ${step[2]}`;
-        line.append(j5);
-      }
+      arrow.setAttribute('aria-hidden','true');
+      const to=triplet([shownLevel(step[0]),0,shownLevel(step[1])]);
+      const j5=document.createElement('span');
+      j5.className='mapping-j5';
+      j5.classList.toggle('changed',step.length===3);
+      j5.textContent=step.length===3 ? String(step[2]) : '';
+      line.append(from,arrow,to,j5);
       line.addEventListener('click',()=>{
         if (playing) stopPlayback();
         state.j3=step[0];
@@ -317,7 +325,14 @@
       });
       preview.append(line);
     }
-    pageLabel.textContent=`STEPS ${String(start).padStart(2,'0')}–${String(Math.min(start+pageSize,mapping.length)-1).padStart(2,'0')} / ${mapping.length}`;
+    preview.scrollTop=previousScroll;
+    if (playing && activeStep>=0) {
+      const rowTop=44+activeStep*mappingRowHeight;
+      if (rowTop<preview.scrollTop+44) preview.scrollTop=Math.max(0,rowTop-44);
+      else if (rowTop+mappingRowHeight>preview.scrollTop+preview.clientHeight-8)
+        preview.scrollTop=rowTop+mappingRowHeight-preview.clientHeight+8;
+    }
+    updateVisibleRange();
   }
   function changePreset() {
     if (playing) stopPlayback();
@@ -325,7 +340,7 @@
     mapping=presets.get(select.value).steps;
     playbackToggle.disabled=!mapping.length;
     playbackStatus.textContent=`${mapping.length} steps`;
-    page=0;
+    preview.scrollTop=0;
     renderMapping();
     update();
   }
@@ -335,16 +350,24 @@
     event.clipboardData.setData('text/plain',window.ActionMapping.formatCode(mapping));
     event.preventDefault();
   });
+  preview.addEventListener('scroll',updateVisibleRange,{passive:true});
   preview.addEventListener('wheel',event=>{
     event.preventDefault();
-    page+=Math.sign(event.deltaY);
-    renderMapping();
+    const delta=event.deltaMode===1 ? event.deltaY*16 :
+      event.deltaMode===2 ? event.deltaY*preview.clientHeight : event.deltaY;
+    preview.scrollTop+=Math.sign(delta)*Math.min(Math.abs(delta),mappingRowHeight);
+    updateVisibleRange();
   },{passive:false});
   preview.addEventListener('keydown',event=>{
-    if (event.key==='ArrowDown'||event.key==='PageDown') page++;
-    else if (event.key==='ArrowUp'||event.key==='PageUp') page--;
+    let delta;
+    if (event.key==='ArrowDown') delta=mappingRowHeight;
+    else if (event.key==='ArrowUp') delta=-mappingRowHeight;
+    else if (event.key==='PageDown') delta=Math.max(mappingRowHeight,preview.clientHeight-54);
+    else if (event.key==='PageUp') delta=-Math.max(mappingRowHeight,preview.clientHeight-54);
     else return;
-    event.preventDefault();renderMapping();
+    event.preventDefault();
+    preview.scrollTop+=delta;
+    updateVisibleRange();
   });
   new ResizeObserver(draw).observe(canvas);
   new ResizeObserver(renderMapping).observe(preview);
