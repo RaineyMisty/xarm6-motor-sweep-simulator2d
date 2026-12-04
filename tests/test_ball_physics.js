@@ -6,10 +6,32 @@ floor.step(0.02,null);
 assert.ok(floor.state.z>=floor.state.radius);
 assert.ok(floor.state.vz>0);
 
-const wall=createBallPhysics({x:0.74,z:0.2,vx:2});
+const wall=createBallPhysics({x:0.94,z:0.2,vx:2});
 wall.step(0.05,null);
 assert.ok(wall.state.x<=wall.maxX-wall.state.radius);
 assert.ok(wall.state.vx<0);
+
+const wide=createBallPhysics({x:0.95,z:0.4,vx:2});
+wide.setBounds(-1.2,1.2);
+wide.step(0.05,null);
+assert.ok(wide.state.x>1);
+assert.ok(wide.state.x<=wide.maxX-wide.state.radius);
+
+const corner=createBallPhysics({x:0.965});
+assert.equal(corner.groundHeight(-0.9),0);
+assert.equal(corner.groundHeight(0.9),0);
+assert.ok(corner.groundHeight(-0.965)>0);
+assert.equal(corner.groundHeight(-0.965),corner.groundHeight(0.965));
+corner.state.z=corner.groundHeight(corner.state.x)+corner.state.radius;
+for(let i=0;i<60;i++) corner.step(1/60,null);
+assert.ok(corner.state.x<0.9);
+assert.ok(corner.state.z>=corner.groundHeight(corner.state.x)+corner.state.radius-1e-9);
+
+const left=createBallPhysics({x:-0.965});
+left.state.z=left.groundHeight(left.state.x)+left.state.radius;
+for(let i=0;i<60;i++) left.step(1/60,null);
+assert.ok(left.state.x> -0.9);
+assert.ok(left.state.x< -0.65);
 
 const sky=createBallPhysics({x:0,z:1.5,vz:5});
 sky.step(0.05,null);
@@ -33,6 +55,7 @@ const thrown=createBallPhysics({x:0.4});
 assert.equal(thrown.toggleMagnet([0.4,0,0.035]),'held');
 thrown.step(0.02,[0.4,0,0.3],{x:0,z:3});
 assert.equal(thrown.state.z,0.3);
+assert.equal(thrown.state.peakHeight,0);
 assert.equal(thrown.toggleMagnet([0.4,0,0.3],{x:0,z:3}),'released');
 assert.ok(thrown.state.vz>3);
 thrown.step(0.05,null);

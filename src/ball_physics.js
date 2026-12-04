@@ -8,8 +8,8 @@
 
   function createBallPhysics(options={}) {
     const radius=options.radius??0.035;
-    const minX=options.minX??-0.8;
-    const maxX=options.maxX??0.8;
+    let minX=options.minX??-1;
+    let maxX=options.maxX??1;
     const magnetRange=options.magnetRange??0.14;
     const attachRange=options.attachRange??0.075;
     const floorBreakDepth=options.floorBreakDepth??0.08;
@@ -22,9 +22,31 @@
       vx:options.vx??0,vz:options.vz??0,
       radius,held:false,magnet:false,peakHeight:0
     };
+    function surfaceAt(x) {
+      const cornerRadius=0.08;
+      const leftDistance=x-minX,rightDistance=maxX-x;
+      const distance=Math.min(leftDistance,rightDistance);
+      if (distance<cornerRadius) {
+        const t=1-clamp(distance/cornerRadius,0,1);
+        const root=Math.sqrt(Math.max(0,1-t*t));
+        const direction=leftDistance<rightDistance ? -1 : 1;
+        return {height:cornerRadius*(1-root),slope:direction*t/Math.max(root,0.001)};
+      }
+      return {height:0,slope:0};
+    }
+    function groundHeight(x) {return surfaceAt(x).height;}
+    function setBounds(left,right) {
+      if (!Number.isFinite(left) || !Number.isFinite(right) || left+2*radius>=right)
+        throw new RangeError('Invalid ball field bounds');
+      if (left===minX && right===maxX) return;
+      minX=left;maxX=right;
+      state.x=clamp(state.x,minX+radius,maxX-radius);
+      state.z=Math.max(state.z,groundHeight(state.x)+radius);
+    }
     function targetPoint(tcp) {
       if (!tcp || !Number.isFinite(tcp[0]) || !Number.isFinite(tcp[2])) return null;
-      return {x:clamp(tcp[0],minX+radius,maxX-radius),z:Math.max(radius,tcp[2])};
+      const x=clamp(tcp[0],minX+radius,maxX-radius);
+      return {x,z:Math.max(groundHeight(x)+radius,tcp[2])};
     }
     function attach(target,velocity) {
       state.held=true;
@@ -62,7 +84,7 @@
         if (state.held && target && tcp[2]<-floorBreakDepth) {
           state.held=false;
           state.magnet=false;
-          state.z=radius;
+          state.z=groundHeight(state.x)+radius;
           state.vx=clamp(velocity.x??0,-7,7);
           state.vz=0;
         }
@@ -96,16 +118,26 @@
           state.x=maxX-radius;
           state.vx=-Math.abs(state.vx)*0.78;
         }
-        if (state.z<radius) {
-          state.z=radius;
-          state.vz=state.vz< -0.2 ? -state.vz*0.62 : 0;
+        const surface=surfaceAt(state.x);
+        if (state.z<surface.height+radius) {
+          state.z=surface.height+radius;
+          const normalLength=Math.hypot(surface.slope,1);
+          const nx=-surface.slope/normalLength,nz=1/normalLength;
+          const normalSpeed=state.vx*nx+state.vz*nz;
+          if (normalSpeed<0) {
+            const bounce=normalSpeed< -0.25 ? 0.62 : 0;
+            state.vx-=(1+bounce)*normalSpeed*nx;
+            state.vz-=(1+bounce)*normalSpeed*nz;
+          }
           state.vx*=Math.exp(-3*h);
         }
       }
-      state.peakHeight=Math.max(state.peakHeight,state.z-radius);
+      if (!state.held && !state.magnet)
+        state.peakHeight=Math.max(state.peakHeight,state.z-radius);
       return state;
     }
-    return {state,step,toggleMagnet,magnetRange,minX,maxX};
+    return {state,step,toggleMagnet,setBounds,groundHeight,magnetRange,
+      get minX() {return minX;},get maxX() {return maxX;}};
   }
   return {createBallPhysics};
 });

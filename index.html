@@ -26,6 +26,8 @@
     .ball-status {margin-top:4px}
     .ball-record {position:absolute;top:99px;left:17px;padding:4px 8px;border:2px solid #b48122;background:#f3ce63;color:#4b3612;font:800 11px "Segoe UI",sans-serif;letter-spacing:.07em;transform:rotate(-9deg);box-shadow:2px 3px 0 rgba(93,66,18,.16);pointer-events:none}
     .ball-record[hidden] {display:none}
+    .ball-record:not([hidden]) {animation:record-pop .42s ease-out both}
+    @keyframes record-pop {0%{opacity:0;transform:translateY(16px) rotate(-17deg) scale(.7)}55%{opacity:1;transform:translateY(-5px) rotate(-4deg) scale(1.13)}100%{transform:rotate(-9deg) scale(1)}}
     .readouts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);flex:none}
     .readout {padding:7px 9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
     .readout:nth-child(2n) {border-right:0}
@@ -120,6 +122,7 @@
   <script src="src/motion_interpolation.js"></script>
   <script src="src/trajectory.js"></script>
   <script src="src/ball_physics.js"></script>
+  <script src="src/height_record.js"></script>
   <script src="data/collision_data.js"></script>
   <script src="src/self_collision.js"></script>
   <script src="src/grid_analysis.js"></script>

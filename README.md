@@ -12,7 +12,9 @@ Once “Show trajectory” below the grid is enabled, red dots above the arm dra
 
 ## Ball Toy
 
-The yellow ball in the left view is a separate two-dimensional physics toy. Gravity acts on it, and it bounces off the floor and the left and right walls; there is no ceiling. Right-click the arm canvas, J2/J3 grid, or J5 column when the ball is within about 0.14 m of the gripper TCP to turn on magnetic attraction. The pull is negligible at a distance and rises sharply up close. Once caught, the ball follows the gripper rigidly; pushing the gripper about 0.08 m below the floor forces it to detach. Right-click again to release it with the gripper's motion velocity. The top-left display shows the ball's clearance above the floor and its best height. A tilted record badge appears when a free-flying ball rises above 0.5 m and sets a new high. The ball does not collide with the arm's physical geometry.
+The yellow ball in the left view is a separate two-dimensional physics toy. Gravity acts on it, and it bounces off the floor and the left and right walls; there is no ceiling. Right-click the arm canvas, J2/J3 grid, or J5 column when the ball is within about 0.14 m of the gripper TCP to turn on magnetic attraction. The pull is negligible at a distance and rises sharply up close. Once caught, the ball follows the gripper rigidly; pushing the gripper about 0.08 m below the floor forces it to detach. Right-click again to release it with the gripper's motion velocity. The top-left display shows the ball's clearance above the floor and its best free-flight height. When a rising ball crosses 1200 mm and sets a new record, a tilted yellow badge appears immediately. Its number climbs with the ball, freezes at the peak, and remains for about 2.4 seconds. The ball does not collide with the arm's physical geometry.
+
+The ball field's side boundaries follow the arm canvas edges. The floor stays level except for matching small rounded corners within about 0.08 m of each wall, keeping the ball out of the sharp corners. There is no long slope behind the base on the left.
 
 ## Project Layout
 

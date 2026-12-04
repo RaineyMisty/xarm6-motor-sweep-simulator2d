@@ -65,11 +65,12 @@
   });
   let currentGeometry;
   const ball=window.BallPhysics.createBallPhysics();
+  const heightRecord=window.HeightRecord.createHeightRecord();
   const ballHeight=document.getElementById('ballHeight');
   const ballPeak=document.getElementById('ballPeak');
   const ballStatus=document.getElementById('ballStatus');
   const ballRecord=document.getElementById('ballRecord');
-  let gripperVelocity={x:0,z:0},celebratedHeight=0,recordUntil=0;
+  let gripperVelocity={x:0,z:0};
   function toggleBallMagnet(event) {
     event.preventDefault();
     const result=ball.toggleMagnet(currentGeometry?.sites.link_tcp,gripperVelocity);
@@ -114,9 +115,11 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const W=box.width,H=box.height;
     ctx.clearRect(0,0,W,H);
-    const scale = Math.min((W-78)/1.78,(H-55)/1.55);
+    const scale = Math.max(1,Math.min((W-78)/1.78,(H-55)/1.55));
     const originX=W/2, originY=H-42-0.42*scale;
+    ball.setBounds(-originX/scale,(W-originX)/scale);
     const project=p=>({x:originX+p[0]*scale,y:originY-p[2]*scale});
+    const surfaceY=px=>originY-ball.groundHeight((px-originX)/scale)*scale;
 
     ctx.fillStyle='#f4f2ec';ctx.fillRect(0,0,W,H);
     ctx.font='11px "Segoe UI",sans-serif';ctx.textAlign='left';
@@ -131,13 +134,17 @@
       ctx.fillStyle='#82939c';ctx.fillText(`${z.toFixed(1)}`,5,py-4);
     }
     const floorY=originY;
-    ctx.fillStyle='#e7eded';ctx.fillRect(0,floorY,W,H-floorY);
-    ctx.beginPath();ctx.moveTo(0,floorY);ctx.lineTo(W,floorY);
+    ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,surfaceY(0));
+    for (let px=1;px<W;px++) ctx.lineTo(px,surfaceY(px));
+    ctx.lineTo(W,surfaceY(W));ctx.lineTo(W,H);ctx.closePath();
+    ctx.fillStyle='#e7eded';ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,surfaceY(0));
+    for (let px=1;px<W;px++) ctx.lineTo(px,surfaceY(px));
+    ctx.lineTo(W,surfaceY(W));
     ctx.strokeStyle='#435d68';ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle='#375363';ctx.fillText('Z = 0',W-48,floorY-7);
-    for (const wallX of [ball.minX,ball.maxX]) {
-      const px=project([wallX,0,0]).x;
-      ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,floorY);
+    ctx.fillStyle='#375363';ctx.fillText('Z = 0',project([0.48,0,0]).x,floorY-7);
+    for (const px of [0.5,W-0.5]) {
+      ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,surfaceY(px));
       ctx.strokeStyle='#aab5b1';ctx.lineWidth=2;ctx.stroke();
     }
 
@@ -191,7 +198,7 @@
       ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(178,127,27,.7)';
       ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);
     }
-    ctx.beginPath();ctx.ellipse(center.x,floorY+5,radius*1.15,3,0,0,Math.PI*2);
+    ctx.beginPath();ctx.ellipse(center.x,surfaceY(center.x)+5,radius*1.15,3,0,0,Math.PI*2);
     ctx.fillStyle='rgba(90,75,39,.16)';ctx.fill();
     const shine=ctx.createRadialGradient(
       center.x-radius*.35,center.y-radius*.4,1,center.x,center.y,radius);
@@ -452,17 +459,12 @@
     lastTcp=tcp ? [tcp[0],tcp[2]] : null;
     if (ball.state.held && ballStatus.textContent.startsWith('MAGNET'))
       ballStatus.textContent='HELD · RIGHT CLICK TO THROW';
-    const height=Math.max(0,ball.state.z-ball.state.radius);
-    const millimeters=Math.round(height*1000);
-    ballHeight.textContent=`${millimeters} mm`;
-    ballPeak.textContent=`BEST ${Math.round(ball.state.peakHeight*1000)} mm`;
-    if (!ball.state.held && !ball.state.magnet && ball.state.vz>0 &&
-        height>0.5 && height>celebratedHeight+0.12) {
-      celebratedHeight=height;
-      recordUntil=time+1200;
-      ballRecord.textContent=`NEW HEIGHT · ${millimeters} mm`;
-    }
-    ballRecord.hidden=time>recordUntil;
+    const record=heightRecord.update(time,ball.state);
+    ballHeight.textContent=`${record.currentMm} mm`;
+    ballPeak.textContent=`BEST ${record.bestMm} mm`;
+    ballRecord.hidden=record.badgeMm===null;
+    if (record.badgeMm!==null)
+      ballRecord.textContent=`NEW HEIGHT · ${record.badgeMm} mm`;
     draw();
     requestAnimationFrame(animateBall);
   }
