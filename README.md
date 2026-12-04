@@ -1,55 +1,57 @@
-# xArm 6 · J2/J3/J5 平面预览
+# xArm 6 · J2/J3/J5 Planar Preview
 
-双击 `index.html` 即可离线使用。左栏显示机械臂，中栏是无点号的 20×20 J2/J3 网格和 J5 档位，右栏选择并查看动作路径。J1、J4、J6 固定在 0°。
+[中文（主文档）](README_zh.md) | English translation
 
-程序从 `xarm6_gripper.xml` 的关节范围等分出各关节的 20 个档位，用 MJCF 层级、关节位置和转轴计算正运动学。`model_data.js` 中的机械臂及夹爪轮廓支撑点取自原 STL 网格，所以长度和宽度来自模型，而非手绘比例。左侧投影到世界坐标 X–Z 平面，显示 J5 关节中心、TCP 和运动部件的近似最低高度。
+Double-click `index.html` to use the tool offline. The left column shows the robot arm, the middle column contains a 20×20 J2/J3 grid without point numbers and the J5 levels, and the right column lets you select and inspect action paths. J1, J4, and J6 stay at 0°.
 
-初始显示 MuJoCo 模型的零角度姿态（该 XML 没有指定初始 keyframe 或关节 qpos）。它不对应任何 20 档网格点，所以初始时 J2/J3 网格和 J5 都没有选中框。点击网格只改变 J2/J3；点击 J5 只改变 J5，未选的关节保持零角度。鼠标在机械臂视图、网格或 J5 列上滚动时，可逐档调节 J5；向上滚向列表上方，向下滚向列表下方。第一次滚动从最接近零角度的 J5 档位起步，右侧映射表的滚轮仍用于翻页。目标姿态改变时，`motion_interpolation.js` 在当前显示角度与目标角度之间补帧，快速连续拖动会从当前动画姿态平滑改向；初始零位即时显示。补帧仅用于可视化，不模拟真实电机速度或中间姿态的动态碰撞。当前选中项仅用黑框标记。J5 的档位到物理角度采用反向映射：第 19 档约为 -97°，第 0 档约为 180°。
+The program divides the joint ranges from `xarm6_gripper.xml` into 20 levels per joint. It computes forward kinematics from the MJCF hierarchy, joint positions, and joint axes. The arm and gripper outline support points in `model_data.js` come from the original STL meshes, so their lengths and widths come from the model rather than hand-drawn proportions. The left view projects onto the world X–Z plane and shows the J5 joint center, the TCP, and the approximate lowest height of moving parts.
 
-网格下方的“显示轨迹”开启后，左侧在机械臂上层用红点逐帧记录夹爪 TCP 在 X–Z 平面的运动位置；点的疏密反映画面中运动的快慢。“关闭轨迹”隐藏轨迹并暂停记录，再次开启时从当前姿态开始新的一段；“清除轨迹”删除已有路径，若仍开启则从当前姿态重新记录。
+The initial view shows the MuJoCo model's zero-angle pose (the XML specifies no initial keyframe or joint qpos). This pose does not correspond to any of the 20 grid levels, so neither the J2/J3 grid nor the J5 column has a selection outline at startup. Clicking the grid changes only J2/J3; clicking J5 changes only J5. Unselected joints remain at zero angle. Scrolling over the arm view, grid, or J5 column adjusts J5 one level at a time: scroll up toward the top of the list and down toward the bottom. The first scroll starts from the J5 level closest to zero angle. Scrolling over the mapping table on the right still changes its page. When the target pose changes, `motion_interpolation.js` inserts animation frames between the current displayed angles and the target angles. Rapid, continuous dragging redirects smoothly from the current animated pose; the initial zero pose appears immediately. Interpolation is for visualization only: it does not model real motor speed or dynamic collisions at intermediate poses. A black outline alone marks the current selection. J5 levels map to physical angles in reverse order: level 19 is about -97°, and level 0 is about 180°.
 
-## 动作路径
+Once “Show trajectory” below the grid is enabled, red dots above the arm drawing record the gripper TCP position in the X–Z plane on every frame. Dot spacing reflects the apparent motion speed. “Hide trajectory” hides it and pauses recording; enabling it again starts a new segment from the current pose. “Clear trajectory” removes the saved path and, if recording is enabled, starts again from the current pose.
 
-动作一预设按高度图下半部 58 个绿色格记录：从第 10 行到第 19 行，每行从左到右。动作二是四层扇形实验路径。每个动作是 `actions` 文件夹中的独立文件，页面只读取文件，不在界面中写入或修改动作。点击中栏网格只预览机械臂姿态；按住鼠标左键跨格拖动时，机械臂随指针实时切换 J2/J3 姿态，松开即停止。拖动不会修改动作文件或 J5。右栏显示 `n 0 0 -> J3 0 J2`，数字与中栏网格标签一致；动作二首步的 `J5 → 10` 另行标出，网格对应格子的上边线标蓝色。点击映射行会恢复该步对应的 J5 档位。聚焦表格后按 Ctrl+C 可复制网格标签编号的映射和 J5 改档注释。鼠标滚轮或 Page Up/Down 可翻页，界面不显示滚动条。
+## Action Paths
 
-右栏“播放动画”会从第 0 步开始按动作文件的表顺序逐格播放，等待当前姿态补帧完成后再进入下一步；动作一保持当前 J5，动作二在首步设 J5=10 后保持不变。播放时映射表自动翻页并标出当前步骤。再次按按钮可停止；手动点击网格、J5 或映射行，以及更换预设，也会停止播放。
+Action 1 records the 58 green cells in the lower half of the height map, row by row from row 10 to row 19, left to right within each row. Action 2 is an experimental four-layer fan-shaped path. Each action lives in a separate file in the `actions` folder. The page reads these files but does not create or edit actions through the interface. Clicking a cell in the middle grid only previews the arm pose. Holding the left mouse button and dragging across cells switches the J2/J3 pose with the pointer until release. Dragging does not change an action file or J5. The right column shows `n 0 0 -> J3 0 J2` using the same numbers as the middle grid. Action 2's first-step `J5 → 10` change is shown separately, and the corresponding cell has a blue top border. Clicking a mapping row restores that step's J5 level. Focus the table and press Ctrl+C to copy the mapping with grid-label numbers and J5-change comments. The mouse wheel or Page Up/Down changes pages; no scrollbar is shown.
 
-网格按当前 J5 角度重新计算，初始使用 J5=0 弧度：运动部件几何最低点 `Z ≤ 0` 的格子标红；所选动作经过的格子标绿，并显示从 0 开始的动作顺序。若动作多次经过同一格，格内显示第一次的序号，悬停可见全部序号。动作格触地时保留绿色填充，用红色内框提示；当前单击的格子仅有黑框。该触地判断是模型几何近似，不等同于 MuJoCo 动态碰撞结果。
+The “Play animation” button on the right plays cells in action-file order from step 0. It waits for interpolation to finish before advancing. Action 1 keeps the current J5 level; Action 2 sets J5 to 10 on its first step and then keeps that level. During playback, the mapping table changes pages automatically and highlights the current step. Press the button again to stop. Manually clicking the grid, J5, or a mapping row, or changing the preset, also stops playback.
 
-自碰撞预警格先染红，再用两条对角线画红色 `×`，与仅触地的红格区分；动作序号和当前黑框仍保留。网格计算与缓存位于 `grid_analysis.js`，具体自碰撞判定位于 `self_collision.js`，已标记为待复核。现有判定读取原模型的 `*_vhacd.obj` 碰撞网格并检查凸块重叠，跳过相邻连杆；它尚未等价于 MuJoCo 的接触求解，后续修改算法时只需改自碰撞模块。悬停可查看当前命中的部件。
+The grid is recomputed for the current J5 angle; initially it uses J5 = 0 radians. Cells whose moving geometry has a lowest point at `Z ≤ 0` are red. Cells visited by the selected action are green and show action step numbers starting at 0. If an action revisits a cell, the cell shows its first step number and a hover reveals all step numbers. When an action cell touches the ground, it keeps its green fill and gains a red inner outline. A manually selected cell has only a black outline. This ground-contact check is an approximation of model geometry, not a MuJoCo dynamic collision result.
 
-`actions/action1.js` 和 `actions/action2.js` 是两个独立的显式表。动作文件中的 `[J3,J2]` 是计算用内部索引；右栏显示和复制的是中栏网格标签，两个关节分别按 `19 − 内部索引` 转换。例如文件中 `[4,10]` 在网格上显示为 `J3=15,J2=9`。需改变 J5 时，文件中的步骤用 `[J3,J2,J5]`；后续步骤沿用上一次 J5 档位。J5 的数字不反转。动作二第 0 步明确设置 J5=10。后续添加动作时，在 `actions` 下新增同结构的文件，并在 `index.html` 中加入对应的 `script` 标签；下拉框会根据加载的动作文件自动生成。
+Cells with a self-collision warning are filled red and overlaid with two red diagonals forming an `×`, distinguishing them from ground-contact-only red cells. Action step numbers and the current black outline remain visible. Grid calculations and caching are in `grid_analysis.js`; the specific self-collision check is in `self_collision.js` and is marked for later review. The current check reads the original model's `*_vhacd.obj` collision meshes, tests overlap between convex pieces, and skips adjacent links. It is not equivalent to MuJoCo contact solving. To revise the algorithm later, edit only the self-collision module. Hover over a cell to see the parts currently detected.
 
-## 动作二的设计依据
+`actions/action1.js` and `actions/action2.js` are independent explicit tables. A file's `[J3,J2]` entries are internal indices used for calculation. The right column displays and copies the middle grid's labels, obtained by converting each joint with `19 − internal index`. For example, `[4,10]` in a file appears as `J3=15,J2=9` on the grid. To change J5, use `[J3,J2,J5]` for a step; subsequent steps keep the most recently specified J5 level. J5 numbers are not reversed. Action 2 explicitly sets J5 = 10 at step 0. To add an action, create a file of the same structure under `actions` and add its `script` tag to `index.html`. The dropdown is generated automatically from the loaded action files.
 
-动作二按用户指定顺序逐段编写。第 0–10 步沿用上一轮前段；其后先接网格标签 `(1,0,17) → (3,0,17)`，再接指定的旧动作标号。上一轮的第 19–20 步已改为旧标号 `19 → 25 → 20 → 26`，原第 21–24 步删除，因此旧第 26 步成为第 22 步。其后依次接当时的旧标号 `41 → 26 → 38 → 29`、网格标签 `(6,0,16) → (4,0,15)`；原第 23–36 步删除，旧标号 38、41 从后段移到这里，避免重复。括号中依次是网格显示的 `J3,0,J2`；写入动作文件时反向换算为内部索引。更后面的段落暂沿用上一版，等待继续设计。J5 在首步设为 10。这个新顺序尚未做路径连续性和碰撞检查。
+## Rationale for Action 2
 
-## 快速实验接口
+Action 2 is an explicit path assembled piece by piece in the specified order. It currently has 39 steps, numbered 0–38. Steps 0–10 form the opening segment. Steps 11–12 are displayed grid coordinates `(1,0,17) → (3,0,17)`. Steps 13–28 continue through selected grid cells. After the latest changes, steps 29–33 are `(8,0,14) → (9,0,12) → (9,0,14) → (11,0,10) → (12,0,12)`. Steps 34–38 are `(15,0,9) → (15,0,7) → (15,0,5) → (15,0,3) → (15,0,2)`. Each tuple is a displayed grid coordinate in `J3,0,J2` order; it is converted back to internal indices when written to the action file. J5 is set to 10 on the first step. This path is still being refined and has not received a complete continuity or collision check.
 
-`simulator.js` 是独立计算模块，浏览器页面和 Node 脚本共用同一份档位映射与正运动学。复制 `experiment.js` 写新实验，然后运行 `node experiment.js 15`。无需启动网页或安装依赖。
+## Quick Experiment Interface
+
+`simulator.js` is a standalone calculation module. The browser page and Node scripts share the same level mapping and forward kinematics. Copy `experiment.js` to write a new experiment, then run `node experiment.js 15`. You do not need to start the web page or install dependencies.
 
 ```js
 const model = require('./model_data');
 const sim = require('./simulator').createSimulator(model);
 const one = sim.pose({j2: 10, j3: 10, j5: 15}, {includeParts: false});
-const home = sim.poseRadians(); // MuJoCo 零角度初始姿态
+const home = sim.poseRadians(); // Initial MuJoCo zero-angle pose
 const byPoint = sim.fromPoint(211, 15, {includeParts: false});
-const rows = sim.sweep(15); // 400 个点，按点号 1–400 排列
+const rows = sim.sweep(15); // 400 points, ordered by point number 1–400
 ```
 
-`j2` 和 `j3` 参数是内部选择器索引（0–19），`displayedLevels` 是页面上显示的档位；两者顺序相反。`j5` 参数与页面显示相同，但到物理角度的映射反向。每个结果包含 `point`、`levels`、`displayedLevels`、`radians`、`joints`、`sites`、`j5Height`、`tcpHeight`、`minMovingZ`。长度与高度均为米，角度为弧度。`pose` 默认包含绘图用 `parts`；批量 `sweep` 自动省略它。点号与高度图一致，左上角为 20，右上角为 1。运行 `node test_simulator.js` 检查映射和接口。
+The `j2` and `j3` arguments are internal selector indices (0–19); `displayedLevels` contains the levels shown on the page. Their orders are reversed. The `j5` argument matches the displayed number, but its mapping to physical angle is reversed. Each result contains `point`, `levels`, `displayedLevels`, `radians`, `joints`, `sites`, `j5Height`, `tcpHeight`, and `minMovingZ`. Lengths and heights are in meters; angles are in radians. `pose` includes drawing `parts` by default; batch `sweep` omits them automatically. Point numbers match the height map: the top-left cell is 20 and the top-right cell is 1. Run `node test_simulator.js` to check the mapping and interface.
 
-## 模型更新
+## Updating the Model
 
-如果 MuJoCo 模型或 STL 改动，在本文件夹运行：
+If the MuJoCo model or STL meshes change, run the following commands in this folder:
 
 ```powershell
 node .\build_model_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
 node .\build_collision_data.js "C:\Users\tingx\.feagi\my_experiments\xarm6_no_bun\model\xarm6_gripper.xml"
 ```
 
-这会重新生成 `model_data.js`，刷新页面即可看到更新后的几何体。需要 Node.js；正常浏览页面不需要安装依赖或运行服务。
+These commands regenerate `model_data.js` and `collision_data.js`. Refresh the page to see the updated geometry and collision data. Node.js is required for regeneration; ordinary use in the browser needs no dependency installation or running server.
 
-## 适用范围
+## Scope
 
-这是瞬时的几何正运动学预览，`model_data.js` 中的支撑点是 STL 外形的近似。最低点并非完整碰撞检测；该页面也不模拟自碰撞、重力、执行器力矩、控制跟踪、轨迹连续性或物理接触。原高度图记录的是实际 MuJoCo 执行后的 J5 高度，两个结果有差异时，值得进一步检查控制是否到位、是否碰撞或落入其他构型。不要据此直接判定绿色区域可执行。
+This is an instantaneous geometric forward-kinematics preview. The support points in `model_data.js` approximate the STL outlines. Lowest-point and self-collision markings are static geometry warnings, not complete MuJoCo contact detection. The page also does not simulate gravity, actuator torque, controller tracking, trajectory continuity, or physical contact. The original height map records J5 height after actual MuJoCo execution. If its values differ from this preview, check whether the controller reached its target, encountered a collision, or settled into a different configuration. Do not use this preview alone to declare a green region executable.
