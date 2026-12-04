@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>xArm 6 / Motor Sweep</title>
   <style>
 
-    :root {font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:#353b3c;background:#f4f0e8;--line:#d5d0c6;--muted:#777d7d;--accent:#aa7441;--cell:min(calc((30vw - 102px)/20),calc((100dvh - 180px)/20))}
+    :root {font-family:"Segoe UI",sans-serif;color:#353b3c;background:#f4f0e8;--line:#d5d0c6;--muted:#777d7d;--accent:#aa7441;--cell:min(calc((36vw - 102px)/20),calc((100dvh - 180px)/20))}
     * {box-sizing:border-box}
     body {margin:0;height:100dvh;padding:12px;display:flex;flex-direction:column;overflow:hidden}
     header {height:37px;flex:none;border-bottom:1px solid var(--line);margin-bottom:10px}
     h1 {margin:0;font-size:15px;font-weight:650;letter-spacing:.08em}
     h2 {margin:0;font-size:11px;font-weight:700;letter-spacing:.09em;color:#646a69}
-    main {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,3fr);gap:10px;min-height:0;flex:1}
+    main {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3.6fr) minmax(0,2.4fr);gap:10px;min-height:0;flex:1}
     .panel {min-width:0;min-height:0;background:#faf8f3;border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
     .panel-head {height:36px;padding:0 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
     .panel-head small {font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -69,18 +69,25 @@
     .compact-list button {border:0;background:none;padding:0;color:#4d625b;font-size:10px}
     .status {font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .mapping {margin:0;min-height:0;flex:1;overflow:hidden;white-space:pre-wrap;word-break:break-all;font:10px/1.35 Consolas,monospace;color:#46524e}
-    @media (max-width:1100px) {:root {--cell:min(calc((30vw - 92px)/20),calc((100dvh - 210px)/20))}.j5-block,.j5-cell {width:42px}.panel-head {padding:0 6px}#angles {font-size:8px}}
+    @media (max-width:1100px) {:root {--cell:min(calc((36vw - 92px)/20),calc((100dvh - 210px)/20))}.j5-block,.j5-cell {width:42px}.panel-head {padding:0 6px}#angles {font-size:8px}}
     .preset-controls {display:flex;flex-direction:column;gap:6px;padding:12px;flex:none}
     .preset-controls label {font-size:11px;color:var(--muted)}
     .playback-controls {display:flex;align-items:center;gap:8px}
     .playback-controls small {font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
     select {width:100%;height:34px;padding:0 8px;background:#f4f0e8;border:1px solid var(--line);color:#353b3c;font:inherit;font-size:12px}
-    .preview {margin:0 12px;min-height:0;flex:1;border:1px solid var(--line);background:#f7f5ef;overflow:hidden;padding:10px;font:11px/1.5 Consolas,monospace;white-space:pre}
-    .preview-footer {padding:8px 12px;color:var(--muted);font:10px Consolas,monospace}
-    .mapping-head {height:23px;border-bottom:1px solid var(--line);font-weight:700;color:#666d6a}
-    .mapping-row {display:block;width:100%;height:17px;padding:0;border:0;background:transparent;text-align:left;font:11px/17px Consolas,monospace;color:#3c4743}
+    .preview {margin:0 12px;min-height:0;flex:1;border:1px solid var(--line);background:#f7f5ef;overflow:hidden;padding:8px;font:11px/1.4 Consolas,monospace}
+    .preview-footer {padding:8px 12px;color:var(--muted);font:10px Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+    .mapping-head,.mapping-row {display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) auto;column-gap:5px;align-items:center}
+    .mapping-head {height:26px;padding:0 7px;border-bottom:1px solid var(--line);font:700 9px Consolas,monospace;letter-spacing:.08em;color:#777d7d}
+    .mapping-row {width:100%;height:26px;padding:0 7px;border:0;border-bottom:1px solid #e8e3db;background:transparent;text-align:left;font:11px Consolas,monospace;font-variant-numeric:tabular-nums;color:#3c4743}
+    .mapping-row:nth-child(odd) {background:#f2f0e9}
     .mapping-row:hover {background:#e6e3d9}
-    .mapping-row.playing {background:#d7e0dc;font-weight:700}
+    .mapping-row.playing {background:#d7e0dc;box-shadow:inset 3px 0 #477a60}
+    .mapping-from,.mapping-to {white-space:nowrap}
+    .mapping-from {color:#65706b}
+    .mapping-to {font-weight:700;color:#2d4239}
+    .mapping-arrow {text-align:center;color:#a17751}
+    .mapping-j5 {padding:2px 4px;border:1px solid #a8b8c4;color:#365f86;font:700 9px Consolas,monospace;white-space:nowrap}
   </style>
   <script src="data/model_data.js"></script>
   <script src="src/simulator.js"></script>
@@ -100,11 +107,11 @@
   <header><h1>XARM 6 / MOTOR SWEEP</h1></header>
   <main>
     <section class="panel">
-      <div class="panel-head"><h2>机械臂</h2></div>
-      <canvas id="view" aria-label="xArm 6 侧视姿态"></canvas>
+      <div class="panel-head"><h2>ARM VIEW</h2></div>
+      <canvas id="view" aria-label="xArm 6 side view"></canvas>
     </section>
     <section class="panel controls">
-      <div class="panel-head"><h2>关节选择</h2></div>
+      <div class="panel-head"><h2>JOINT SELECTION</h2></div>
       <div class="pickers">
         <div class="matrix-block">
           <div class="matrix-title">J3 / 0—19</div>
@@ -118,21 +125,21 @@
         </div>
       </div>
       <div class="trajectory-controls">
-        <button type="button" class="plain-button" id="trajectoryToggle" aria-pressed="false">显示轨迹</button>
-        <button type="button" class="plain-button" id="trajectoryClear">清除轨迹</button>
+        <button type="button" class="plain-button" id="trajectoryToggle" aria-pressed="false">Show trajectory</button>
+        <button type="button" class="plain-button" id="trajectoryClear">Clear trajectory</button>
       </div>
     </section>
     <section class="panel">
-      <div class="panel-head"><h2>动作映射</h2></div>
+      <div class="panel-head"><h2>ACTION MAPPING</h2></div>
       <div class="preset-controls">
-        <label for="presetSelect">预设动作</label>
+        <label for="presetSelect">Preset action</label>
         <select id="presetSelect"></select>
         <div class="playback-controls">
-          <button type="button" class="plain-button" id="playbackToggle" aria-pressed="false">播放动画</button>
+          <button type="button" class="plain-button" id="playbackToggle" aria-pressed="false">Play animation</button>
           <small id="playbackStatus"></small>
         </div>
       </div>
-      <div class="preview" id="mappingPreview" tabindex="0" aria-label="动作映射表"></div>
+      <div class="preview" id="mappingPreview" tabindex="0" aria-label="Action mapping table"></div>
       <div class="preview-footer" id="mappingPage"></div>
     </section>
   </main>

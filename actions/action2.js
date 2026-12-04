@@ -1,7 +1,7 @@
 (function (root) {
   const action = {
     id: 'action2',
-    name: '动作二',
+    name: 'Action 2',
     steps: [
       // 第一部分：旧标号 0、3、31、8、10、13、17 与插入的网格标签
       [5, 16, 10],

@@ -1,7 +1,7 @@
 (function (root) {
   const action = {
     id: 'action1',
-    name: '动作一',
+    name: 'Action 1',
     steps: [
     [19, 10],
     [18, 10],

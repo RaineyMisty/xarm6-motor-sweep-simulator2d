@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const model = window.MODEL_DATA;
-  if (!model) throw new Error('data/model_data.js 未加载。请先运行 node scripts/build_model_data.js');
+  if (!model) throw new Error('data/model_data.js could not be loaded. Run node scripts/build_model_data.js.');
 
   const simulator = window.XArmSimulator.createSimulator(model);
   const count = simulator.count;
@@ -73,7 +73,7 @@
   trajectoryToggle.addEventListener('click',()=>{
     if (trajectory.enabled) trajectory.disable();
     else trajectory.enable(currentGeometry?.sites.link_tcp);
-    trajectoryToggle.textContent=trajectory.enabled ? '关闭轨迹' : '显示轨迹';
+    trajectoryToggle.textContent=trajectory.enabled ? 'Hide trajectory' : 'Show trajectory';
     trajectoryToggle.setAttribute('aria-pressed',String(trajectory.enabled));
     draw();
   });
@@ -186,10 +186,10 @@
       button.classList.toggle('ground',ground);
       button.classList.toggle('self-contact',contacts.length>0);
       button.textContent=sequence ? String(sequence[0]) : '';
-      button.title=`J3 ${shownLevel(j3)} · J2 ${shownLevel(row)} · 最低 Z ${(lowest*1000).toFixed(1)} mm`+
-        (sequence ? ` · 动作第 ${sequence.join(', ')} 步` : '')+
-        (j5Changes.length ? ` · J5 调整 ${j5Changes.map(index=>`${index}→${steps[index][2]}`).join(', ')}` : '')+
-        (contacts.length ? ` · 自碰撞预警：${contacts.map(pair=>pair.join(' / ')).join('，')}` : '');
+      button.title=`J3 ${shownLevel(j3)} · J2 ${shownLevel(row)} · lowest Z ${(lowest*1000).toFixed(1)} mm`+
+        (sequence ? ` · action steps ${sequence.join(', ')}` : '')+
+        (j5Changes.length ? ` · J5 changes ${j5Changes.map(index=>`${index}→${steps[index][2]}`).join(', ')}` : '')+
+        (contacts.length ? ` · self-collision warning: ${contacts.map(pair=>pair.join(' / ')).join(', ')}` : '');
       button.setAttribute('aria-label',button.title);
       button.setAttribute('aria-pressed',String(selected));
     }
@@ -207,6 +207,7 @@
   const select=document.getElementById('presetSelect');
   const preview=document.getElementById('mappingPreview');
   const pageLabel=document.getElementById('mappingPage');
+  const mappingPageSize=()=>Math.max(1,Math.floor((preview.clientHeight-44)/26));
   const playbackToggle=document.getElementById('playbackToggle');
   const playbackStatus=document.getElementById('playbackStatus');
   const presets=new Map();
@@ -220,14 +221,15 @@
     select.append(option);
   }
   if (!presets.size) throw new Error('No action presets loaded');
+  if (presets.has('action2')) select.value='action2';
   let mapping=[], page=0, playing=false, playbackFrame=null, activeStep=-1;
   function stopPlayback(completed=false) {
     if (playbackFrame!==null) cancelAnimationFrame(playbackFrame);
     playbackFrame=null;
     playing=false;
-    playbackToggle.textContent='播放动画';
+    playbackToggle.textContent='Play animation';
     playbackToggle.setAttribute('aria-pressed','false');
-    playbackStatus.textContent=completed ? `完成 ${mapping.length} / ${mapping.length}` : '已停止';
+    playbackStatus.textContent=completed ? `Complete ${mapping.length} / ${mapping.length}` : 'Stopped';
     if (!completed) activeStep=-1;
     renderMapping();
   }
@@ -245,7 +247,7 @@
       joint3:simulator.levelAngle(3,j3),
       joint5:state.j5===null ? 0 : simulator.levelAngle(5,state.j5)
     };
-    const pageSize=Math.max(1,Math.floor((preview.clientHeight-40)/17));
+    const pageSize=mappingPageSize();
     page=Math.floor(activeStep/pageSize);
     renderMapping();
     playbackStatus.textContent=`${activeStep+1} / ${mapping.length}`;
@@ -262,31 +264,48 @@
     if (!mapping.length) return;
     playing=true;
     activeStep=-1;
-    playbackToggle.textContent='停止播放';
+    playbackToggle.textContent='Stop playback';
     playbackToggle.setAttribute('aria-pressed','true');
     playNextStep();
   });
   function renderMapping() {
     if (!mapping.length) {
-      preview.textContent='该动作文件暂无路径';
-      pageLabel.textContent='0 步';
+      preview.textContent='No steps in this action';
+      pageLabel.textContent='0 STEPS';
       return;
     }
-    const pageSize=Math.max(1,Math.floor((preview.clientHeight-40)/17));
+    const pageSize=mappingPageSize();
     const pages=Math.ceil(mapping.length/pageSize);
     page=Math.min(Math.max(page,0),pages-1);
     const start=page*pageSize;
     preview.replaceChildren();
     const heading=document.createElement('div');
     heading.className='mapping-head';
-    heading.textContent='n 0 0   →   J3 0 J2（网格档位）';
+    heading.innerHTML='<span>COUNTER</span><span></span><span>J3 / J2</span>';
     preview.append(heading);
     for (let index=start;index<Math.min(start+pageSize,mapping.length);index++) {
       const step=mapping[index];
-      const line=document.createElement('div');
+      const line=document.createElement('button');
+      line.type='button';
       line.className='mapping-row';
       line.classList.toggle('playing',index===activeStep);
-      line.textContent=window.ActionMapping.formatStep(step,index);
+      line.title=window.ActionMapping.formatStep(step,index);
+      const from=document.createElement('span');
+      from.className='mapping-from';
+      from.textContent=`${index} 0 0`;
+      const arrow=document.createElement('span');
+      arrow.className='mapping-arrow';
+      arrow.textContent='→';
+      const to=document.createElement('span');
+      to.className='mapping-to';
+      to.textContent=`${shownLevel(step[0])} 0 ${shownLevel(step[1])}`;
+      line.append(from,arrow,to);
+      if (step.length===3) {
+        const j5=document.createElement('span');
+        j5.className='mapping-j5';
+        j5.textContent=`J5 ${step[2]}`;
+        line.append(j5);
+      }
       line.addEventListener('click',()=>{
         if (playing) stopPlayback();
         state.j3=step[0];
@@ -298,14 +317,14 @@
       });
       preview.append(line);
     }
-    pageLabel.textContent=`${start+1}–${Math.min(start+pageSize,mapping.length)} / ${mapping.length}`;
+    pageLabel.textContent=`STEPS ${String(start).padStart(2,'0')}–${String(Math.min(start+pageSize,mapping.length)-1).padStart(2,'0')} / ${mapping.length}`;
   }
   function changePreset() {
     if (playing) stopPlayback();
     activeStep=-1;
     mapping=presets.get(select.value).steps;
     playbackToggle.disabled=!mapping.length;
-    playbackStatus.textContent=`${mapping.length} 步`;
+    playbackStatus.textContent=`${mapping.length} steps`;
     page=0;
     renderMapping();
     update();
