@@ -17,7 +17,15 @@
     .panel-head {height:36px;padding:0 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:8px;flex:none;text-align:center}
     .panel-head small {font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
     #angles {font-size:9px;letter-spacing:-.02em}
-    #view {display:block;width:100%;height:100%;min-height:0;flex:1;background:#f4f2ec}
+    .arm-stage {position:relative;flex:1;min-height:0;overflow:hidden}
+    #view {display:block;width:100%;height:100%;background:#f4f2ec}
+    .ball-hud {position:absolute;top:10px;left:10px;min-width:120px;padding:7px 9px;border:1px solid var(--line);background:rgba(250,248,243,.9);text-align:left;pointer-events:none}
+    .ball-hud span {display:block;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.08em}
+    .ball-hud strong {display:block;margin:2px 0;color:#9c711d;font:700 21px Consolas,monospace;font-variant-numeric:tabular-nums}
+    .ball-hud small {display:block;color:#65706b;font:9px Consolas,monospace}
+    .ball-status {margin-top:4px}
+    .ball-record {position:absolute;top:99px;left:17px;padding:4px 8px;border:2px solid #b48122;background:#f3ce63;color:#4b3612;font:800 11px "Segoe UI",sans-serif;letter-spacing:.07em;transform:rotate(-9deg);box-shadow:2px 3px 0 rgba(93,66,18,.16);pointer-events:none}
+    .ball-record[hidden] {display:none}
     .readouts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);flex:none}
     .readout {padding:7px 9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
     .readout:nth-child(2n) {border-right:0}
@@ -111,6 +119,7 @@
   <script src="src/j5_wheel.js"></script>
   <script src="src/motion_interpolation.js"></script>
   <script src="src/trajectory.js"></script>
+  <script src="src/ball_physics.js"></script>
   <script src="data/collision_data.js"></script>
   <script src="src/self_collision.js"></script>
   <script src="src/grid_analysis.js"></script>
@@ -123,7 +132,16 @@
   <main>
     <section class="panel">
       <div class="panel-head"><h2>ARM VIEW</h2></div>
-      <canvas id="view" aria-label="xArm 6 side view"></canvas>
+      <div class="arm-stage">
+        <canvas id="view" aria-label="xArm 6 side view with throwable ball"></canvas>
+        <div class="ball-hud">
+          <span>BALL HEIGHT</span>
+          <strong id="ballHeight">0 mm</strong>
+          <small id="ballPeak">BEST 0 mm</small>
+          <small class="ball-status" id="ballStatus">RIGHT CLICK VIEW / GRID · MAGNET</small>
+        </div>
+        <div class="ball-record" id="ballRecord" hidden>NEW HEIGHT!</div>
+      </div>
     </section>
     <section class="panel controls">
       <div class="panel-head"><h2>JOINT SELECTION</h2></div>

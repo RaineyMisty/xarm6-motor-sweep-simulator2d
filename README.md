@@ -10,10 +10,14 @@ The initial view shows the MuJoCo model's zero-angle pose (the XML specifies no 
 
 Once “Show trajectory” below the grid is enabled, red dots above the arm drawing record the gripper TCP position in the X–Z plane on every frame. Dot spacing reflects the apparent motion speed. “Hide trajectory” hides it and pauses recording; enabling it again starts a new segment from the current pose. “Clear trajectory” removes the saved path and, if recording is enabled, starts again from the current pose.
 
+## Ball Toy
+
+The yellow ball in the left view is a separate two-dimensional physics toy. Gravity acts on it, and it bounces off the floor and the left and right walls; there is no ceiling. Right-click the arm canvas, J2/J3 grid, or J5 column when the ball is within about 0.14 m of the gripper TCP to turn on magnetic attraction. The pull is negligible at a distance and rises sharply up close. Once caught, the ball follows the gripper rigidly; pushing the gripper about 0.08 m below the floor forces it to detach. Right-click again to release it with the gripper's motion velocity. The top-left display shows the ball's clearance above the floor and its best height. A tilted record badge appears when a free-flying ball rises above 0.5 m and sets a new high. The ball does not collide with the arm's physical geometry.
+
 ## Project Layout
 
 - `index.html`: Offline page entry point.
-- `src/`: Page interaction, kinematics, and grid analysis code.
+- `src/`: Page interaction, kinematics, ball physics, and grid analysis code.
 - `data/`: Geometry and collision data generated from the model.
 - `actions/`: Separate action preset files.
 - `experiments/`: Copyable Node experiment example.

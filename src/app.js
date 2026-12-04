@@ -64,6 +64,25 @@
     setLevel:level=>{if (playing) playbackWaitsForJ5=false;state.j5=level;update();}
   });
   let currentGeometry;
+  const ball=window.BallPhysics.createBallPhysics();
+  const ballHeight=document.getElementById('ballHeight');
+  const ballPeak=document.getElementById('ballPeak');
+  const ballStatus=document.getElementById('ballStatus');
+  const ballRecord=document.getElementById('ballRecord');
+  let gripperVelocity={x:0,z:0},celebratedHeight=0,recordUntil=0;
+  function toggleBallMagnet(event) {
+    event.preventDefault();
+    const result=ball.toggleMagnet(currentGeometry?.sites.link_tcp,gripperVelocity);
+    ballStatus.textContent={
+      'out-of-range':'MOVE TCP CLOSER',
+      attracting:'MAGNET ON · RIGHT CLICK TO DROP',
+      held:'HELD · RIGHT CLICK TO THROW',
+      released:'RELEASED · RIGHT CLICK TO PICK UP'
+    }[result];
+    draw();
+  }
+  for (const area of [canvas,matrix,j5List])
+    area.addEventListener('contextmenu',toggleBallMagnet);
   const trajectory=window.Trajectory.createTrajectory();
   const trajectoryToggle=document.getElementById('trajectoryToggle');
   document.getElementById('trajectoryClear').addEventListener('click',()=>{
@@ -116,6 +135,11 @@
     ctx.beginPath();ctx.moveTo(0,floorY);ctx.lineTo(W,floorY);
     ctx.strokeStyle='#435d68';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='#375363';ctx.fillText('Z = 0',W-48,floorY-7);
+    for (const wallX of [ball.minX,ball.maxX]) {
+      const px=project([wallX,0,0]).x;
+      ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,floorY);
+      ctx.strokeStyle='#aab5b1';ctx.lineWidth=2;ctx.stroke();
+    }
 
     const colors={base:'#8d9ca8',link1:'#90adba',link2:'#6eacc4',link3:'#4f94b2',
       link4:'#647eb3',link5:'#836fae',link6:'#8b6a9f'};
@@ -157,6 +181,26 @@
         }
       }
     }
+    const sphere=ball.state;
+    const center=project([sphere.x,0,sphere.z]);
+    const radius=Math.max(5,sphere.radius*scale);
+    if (sphere.magnet && !sphere.held && currentGeometry.sites.link_tcp) {
+      const tcp=currentGeometry.sites.link_tcp;
+      const target=project([tcp[0],0,Math.max(sphere.radius,tcp[2])]);
+      ctx.beginPath();ctx.moveTo(center.x,center.y);ctx.lineTo(target.x,target.y);
+      ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(178,127,27,.7)';
+      ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);
+    }
+    ctx.beginPath();ctx.ellipse(center.x,floorY+5,radius*1.15,3,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(90,75,39,.16)';ctx.fill();
+    const shine=ctx.createRadialGradient(
+      center.x-radius*.35,center.y-radius*.4,1,center.x,center.y,radius);
+    shine.addColorStop(0,'#fff7bd');
+    shine.addColorStop(.55,'#f4cd53');
+    shine.addColorStop(1,'#d99b13');
+    ctx.beginPath();ctx.arc(center.x,center.y,radius,0,Math.PI*2);
+    ctx.fillStyle=shine;ctx.fill();
+    ctx.lineWidth=1.5;ctx.strokeStyle='#a97713';ctx.stroke();
   }
 
   const animator=window.MotionInterpolation.createJointAnimator(angles=>{
@@ -389,4 +433,38 @@
   new ResizeObserver(renderMapping).observe(preview);
   changePreset();
   update();
+  let lastBallFrame=null,lastTcp=null;
+  function animateBall(time) {
+    const tcp=currentGeometry?.sites.link_tcp;
+    if (lastBallFrame!==null) {
+      const rawDt=Math.max(0,(time-lastBallFrame)/1000);
+      const dt=Math.min(rawDt,0.05);
+      gripperVelocity=tcp && lastTcp && rawDt>0 ? {
+        x:Math.max(-7,Math.min(7,(tcp[0]-lastTcp[0])/rawDt)),
+        z:Math.max(-7,Math.min(7,(tcp[2]-lastTcp[1])/rawDt))
+      } : {x:0,z:0};
+      const wasHeld=ball.state.held;
+      ball.step(dt,tcp,gripperVelocity);
+      if (wasHeld && !ball.state.held)
+        ballStatus.textContent='FLOOR BROKE MAGNET · RIGHT CLICK TO PICK UP';
+    }
+    lastBallFrame=time;
+    lastTcp=tcp ? [tcp[0],tcp[2]] : null;
+    if (ball.state.held && ballStatus.textContent.startsWith('MAGNET'))
+      ballStatus.textContent='HELD · RIGHT CLICK TO THROW';
+    const height=Math.max(0,ball.state.z-ball.state.radius);
+    const millimeters=Math.round(height*1000);
+    ballHeight.textContent=`${millimeters} mm`;
+    ballPeak.textContent=`BEST ${Math.round(ball.state.peakHeight*1000)} mm`;
+    if (!ball.state.held && !ball.state.magnet && ball.state.vz>0 &&
+        height>0.5 && height>celebratedHeight+0.12) {
+      celebratedHeight=height;
+      recordUntil=time+1200;
+      ballRecord.textContent=`NEW HEIGHT · ${millimeters} mm`;
+    }
+    ballRecord.hidden=time>recordUntil;
+    draw();
+    requestAnimationFrame(animateBall);
+  }
+  requestAnimationFrame(animateBall);
 })();
