@@ -61,7 +61,7 @@
     count,
     homeLevel:homeJ5Level,
     getLevel:()=>state.j5,
-    setLevel:level=>{if (playing) stopPlayback();state.j5=level;update();}
+    setLevel:level=>{if (playing) playbackWaitsForJ5=false;state.j5=level;update();}
   });
   let currentGeometry;
   const trajectory=window.Trajectory.createTrajectory();
@@ -165,7 +165,7 @@
     draw();
   },{durationMs:180});
 
-  function update() {
+  function update(motionDuration) {
     const steps=presets.get(select.value)?.steps||[];
     const order=new Map();
     steps.forEach(([j3,j2],index)=>{
@@ -202,7 +202,7 @@
       joint2:state.j2===null ? 0 : simulator.levelAngle(2,state.j2),
       joint3:state.j3===null ? 0 : simulator.levelAngle(3,state.j3),
       joint5:state.j5===null ? 0 : simulator.levelAngle(5,state.j5)
-    });
+    },motionDuration);
   }
   const select=document.getElementById('presetSelect');
   const preview=document.getElementById('mappingPreview');
@@ -210,6 +210,8 @@
   const mappingRowHeight=28;
   const playbackToggle=document.getElementById('playbackToggle');
   const playbackStatus=document.getElementById('playbackStatus');
+  const playbackDurations={slow:360,normal:180,fast:90};
+  const speedButtons=[...document.querySelectorAll('[data-playback-speed]')];
   const presets=new Map();
   for (const raw of window.ACTION_PRESETS||[]) {
     const preset=window.ActionMapping.validatePreset(raw,count);
@@ -222,12 +224,24 @@
   }
   if (!presets.size) throw new Error('No action presets loaded');
   if (presets.has('action2')) select.value='action2';
-  let mapping=[], playing=false, playbackFrame=null, activeStep=-1;
+  let mapping=[], playing=false, playbackFrame=null, activeStep=-1,
+    playbackWaitsForJ5=false, playbackSpeed='normal';
+  for (const button of speedButtons) button.addEventListener('click',()=>{
+    const speed=button.dataset.playbackSpeed;
+    if (!(speed in playbackDurations)) return;
+    playbackSpeed=speed;
+    for (const item of speedButtons)
+      item.setAttribute('aria-pressed',String(item.dataset.playbackSpeed===speed));
+    if (playing) animator.retime(
+      playbackWaitsForJ5 ? ['joint2','joint3','joint5'] : ['joint2','joint3'],
+      playbackDurations[speed]);
+  });
   function stopPlayback(completed=false) {
     if (playbackFrame!==null) cancelAnimationFrame(playbackFrame);
     playbackFrame=null;
     playing=false;
-    playbackToggle.textContent='Play animation';
+    playbackWaitsForJ5=false;
+    playbackToggle.textContent='Play action';
     playbackToggle.setAttribute('aria-pressed','false');
     playbackStatus.textContent=completed ? `Complete ${mapping.length} / ${mapping.length}` : 'Stopped';
     if (!completed) activeStep=-1;
@@ -241,7 +255,8 @@
     state.j3=j3;
     state.j2=j2;
     if (j5!==undefined) state.j5=j5;
-    update();
+    playbackWaitsForJ5=j5!==undefined;
+    update(playbackDurations[playbackSpeed]);
     const target={
       joint2:simulator.levelAngle(2,j2),
       joint3:simulator.levelAngle(3,j3),
@@ -252,7 +267,8 @@
     function waitForPose() {
       if (!playing) return;
       const current=animator.getCurrent();
-      if (Object.keys(target).every(name=>current?.[name]===target[name])) playNextStep();
+      if (current?.joint2===target.joint2 && current?.joint3===target.joint3 &&
+          (!playbackWaitsForJ5 || current?.joint5===target.joint5)) playNextStep();
       else playbackFrame=requestAnimationFrame(waitForPose);
     }
     playbackFrame=requestAnimationFrame(waitForPose);
@@ -262,14 +278,14 @@
     if (!mapping.length) return;
     playing=true;
     activeStep=-1;
-    playbackToggle.textContent='Stop playback';
+    playbackToggle.textContent='Stop action';
     playbackToggle.setAttribute('aria-pressed','true');
     playNextStep();
   });
   function updateVisibleRange() {
     if (!mapping.length) {pageLabel.textContent='0 STEPS';return;}
     const first=Math.min(mapping.length-1,Math.floor(preview.scrollTop/mappingRowHeight));
-    const visibleRows=Math.max(1,Math.ceil((preview.clientHeight-54)/mappingRowHeight));
+    const visibleRows=Math.max(1,Math.ceil((preview.clientHeight-46)/mappingRowHeight));
     const last=Math.min(mapping.length-1,first+visibleRows-1);
     pageLabel.textContent=`STEPS ${String(first).padStart(2,'0')}–${String(last).padStart(2,'0')} / ${mapping.length}`;
   }
@@ -327,8 +343,8 @@
     }
     preview.scrollTop=previousScroll;
     if (playing && activeStep>=0) {
-      const rowTop=44+activeStep*mappingRowHeight;
-      if (rowTop<preview.scrollTop+44) preview.scrollTop=Math.max(0,rowTop-44);
+      const rowTop=36+activeStep*mappingRowHeight;
+      if (rowTop<preview.scrollTop+36) preview.scrollTop=Math.max(0,rowTop-36);
       else if (rowTop+mappingRowHeight>preview.scrollTop+preview.clientHeight-8)
         preview.scrollTop=rowTop+mappingRowHeight-preview.clientHeight+8;
     }
@@ -362,8 +378,8 @@
     let delta;
     if (event.key==='ArrowDown') delta=mappingRowHeight;
     else if (event.key==='ArrowUp') delta=-mappingRowHeight;
-    else if (event.key==='PageDown') delta=Math.max(mappingRowHeight,preview.clientHeight-54);
-    else if (event.key==='PageUp') delta=-Math.max(mappingRowHeight,preview.clientHeight-54);
+    else if (event.key==='PageDown') delta=Math.max(mappingRowHeight,preview.clientHeight-46);
+    else if (event.key==='PageUp') delta=-Math.max(mappingRowHeight,preview.clientHeight-46);
     else return;
     event.preventDefault();
     preview.scrollTop+=delta;
